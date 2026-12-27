@@ -1,0 +1,81 @@
+Third-party assets used in this project
+=======================================
+Keep this file with the project, and include it in your game's credits.
+
+1. Microsoft Rocketbox Avatar Library (soldier models, their textures, animations, first-person arms)
+   https://github.com/microsoft/Microsoft-Rocketbox    Uniform textures were recoloured.
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+2. Poly Haven, "Pine Forest" (rocks, ruins, ferns, bark, forest ground)
+   https://polyhaven.com/collections/pine_forest    CC0 1.0, public domain. Converted copy from BabylonJS/Assets.
+
+3. Babylon.js Assets (grass ground texture, recoloured)
+   https://github.com/BabylonJS/Assets    Creative Commons Attribution 4.0  https://creativecommons.org/licenses/by/4.0/
+
+4. Freedoom (voice clips: hurt, death and alert sounds, filtered)
+   https://github.com/freedoom/freedoom
+
+Copyright © 2001-2024
+Contributors to the Freedoom project.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+  * Neither the name of the Freedoom project nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS “AS
+IS” AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+For a list of contributors to the Freedoom project, see the file
+CREDITS.
+
+5. MakeHuman base mesh (your hands and arms, reshaped, with new gloves, sleeves and textures)
+   http://www.makehumancommunity.org    CC0 1.0, public domain.
+
+6. Kokoro-82M (the voices in the briefing, made with this speech model)
+   https://huggingface.co/hexgrad/Kokoro-82M    Apache License 2.0.
+
+7. Noto Sans, Noto Sans Devanagari and Noto Sans Bengali (the Hindi and Bengali letters)
+   https://fonts.google.com/noto    SIL Open Font License 1.1.
+
+Aanya, Kabir and the guards are based on the Microsoft Rocketbox avatars (MIT License).
+
+Everything else (weapons, vehicles, buildings, terrain, other sounds, code) was made for this project.
