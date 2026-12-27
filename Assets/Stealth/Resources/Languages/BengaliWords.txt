@@ -1,0 +1,623 @@
+OBJECTIVES	
+OPTIONAL	
+[ ]	[ ]
+[x]	[x]
+Hack the cameras and shut down the alarm	      
+Send the launch codes from HQ to your team	       
+Plant a charge at the fuel depot	   
+Reach the helicopter in the eastern jungle	   
+Cut the power to the lamps only	    
+Photograph the missile plans in the bunker	    
+Put sleeping powder in the bunker soup	    
+HEALTH	
+VISIBLE	
+FOCUS	
+STANDING	
+CROUCHED	 
+SLIDING	 
+SPRINTING (loud)	 ( )
+NIGHT	
+DAY	
+SUNRISE	
+EVENING	
+ALARM	
+SNIPER RIFLE	 
+AK-47 ASSAULT RIFLE	AK-47 
+SHOTGUN	
+MACHINE GUN	
+SUBMACHINE GUN	
+Press Left Ctrl to heal	  Left Ctrl 
+cut the bullet out	  
+CCTV SEES YOU	CCTV  
+SENTRY	 
+SENTRY {0} m	  {0} m
+(yours)	()
+MARKER	
+SNIPER AIMS AT YOU	  
+SNIPER SEES YOU	  
+RNG	
+ZOOM	
+BRG	
+THERMAL	
+NIGHT VISION	 
+off	
+MISSION FAILED	 
+MISSION COMPLETE	 
+Press SPACE to restart the mission	    SPACE 
+Press SPACE to play again	  SPACE 
+begin	 
+Rating	
+PHANTOM	
+GHOST	
+G H O S T	G H O S T
+SILENT OPS	SILENT OPS
+SILENT OPS : GHOST	SILENT OPS : GHOST
+PROFESSIONAL	
+OPERATIVE	
+ONE-MAN ARMY	 
+Time	
+Guards killed	 
+Knocked out	 
+Takedowns	 
+Times spotted	  
+Alarms	
+Optional objectives	 
+{0} of {1}	{1}-  {0}
+Mouse or WASD	  WASD
+move	
+Left click	 
+set or remove a marker in the ring	    
+Scroll	
+zoom	
+rotate	
+centre on you	  
+close	 
+You destroyed a computer the mission needs	     
+The helicopter is destroyed. There is no way out	       
+The blades are broken. The helicopter will never fly again	      
+Stop! You are shooting down your own helicopter!	!     !
+The helicopter is on the ground. Get in!	    !
+Get in the helicopter	 
+Play	
+Instructions	
+INSTRUCTIONS	
+Settings	
+SETTINGS	
+Quit to desktop	  
+Quit to main menu	  
+Mission 1: Cold Wire	 :  
+Up / Down	 / 
+Left / Right	 / 
+change	
+Enter or click	Enter  
+choose	 
+back	 
+Back	 
+back to the game	  
+PAUSED	
+Resume	 
+Restart mission	   
+WEAPONS	
+Laser sight	
+On	
+Off	
+Laser colour	 
+GAME	
+Language	
+English	 (English)
+Hindi	 (Hindi)
+Bengali	 (Bengali)
+Difficulty	
+Easy	
+Normal	
+Hard	
+Veteran	 
+Mouse speed	 
+Volume	
+PICTURE	
+Graphics	
+Low	
+Medium	
+High	
+Ultra	
+Rain	
+Fog	
+Red	
+Green	
+Blue	
+Violet	
+Yellow	
+Cyan	
+Orange	
+Pink	
+White	
+Right mouse	 
+Left mouse	 
+1 to 6	1  6
+Walk	
+Run. Press once, press again to walk	  ,   
+Crouch. While running: slide	  :  
+Jump	
+Focus: slow motion, your trigger stays fast	:  ,    
+Aim	 
+Fire	 
+Reload	
+Choose a weapon	  
+Look at your weapon	  
+Laser on or off	   
+Knife takedown. Press F again on the mark	     F 
+Knock out a guard from behind	    
+Use, open, climb, pick up, tie hands	, , , ,  
+Drag a body	  
+Throw a grenade	 
+Throw a stone	 
+Whistle	 
+Injection: heals you	:   
+Binoculars	
+Night vision	 
+Thermal view	 
+Map. Click to set a marker	    
+Pause and settings	  
+Stay in the dark and stay low. The bar VISIBLE shows how well they see you.	 ,   ""      
+A guard who has noticed you stays suspicious for a while, even when you hide.	   ,     
+The cameras give you five seconds to get out of their picture. On Hard and Veteran only two.	          -  
+A badly hurt guard may give up. Tie his hands, or he runs for help.	        ,     
+Do not destroy the computers of a main objective, and do not lose the helicopter.	    ,    
+Security hut	 
+Headquarters	 
+Barracks	
+Mess hall	 
+Warehouse	
+Garage	
+Infirmary	
+Communications	 
+Fuel depot	 
+Main gate	 
+East gate	 
+Cut fence	 
+Checkpoint	
+Helipad	
+Cemetery	
+Jungle clearing	  
+Guard house	 
+Data centre	 
+Power station	 
+Armoury	
+Officers	
+Laboratory	
+Storage hall	
+Missile	
+Hole	
+Climb	
+Fire control	 
+Storehouse	
+West alarm tower	  
+East alarm tower	  
+North alarm tower	  
+Perimeter	
+Hold E	E  
+Tie his hands	  
+Kill him	  
+Knock out	 
+(your knife is gone)	(   )
+Slit his throat	 
+End his suffering	   
+Knife	
+Drag body	  
+Drop body	  
+Take {0}	{0} 
+Take ammo	 
+Take injection	 
+Take 2 injections	2  
+Take the injections	 
+Take shotgun	 
+Take machine gun	 
+Take submachine gun	 
+Refill everything	  
+Pick up your knife	  
+Open door	 
+Close door	  
+Open the toilet door	  
+Close the toilet door	   
+Climb ladder	  
+Climb down	 
+Climb over	 
+Climb through the window	  
+Something stands behind this window	    
+Razor wire: find a plain fence or a hole	:     
+No room on the other side	  
+Hammer	 
+to put out the flames!	 !
+thermal	
+thermal off	 
+Guards you look at stay marked	     
+Switch this alarm tower off	    
+Switch off the alarm	  
+Copy guard positions	   
+Plant charge here	  
+Plant explosive charge	 
+Enter the code on the charge	  
+Photograph the missile plans	   
+Put sleeping powder in the soup	   
+Locked out for {0} s	{0}   
+Send the launch codes to your HQ	     
+Hack the launch codes with your phone	     
+Hack the power: cut the lamps, keep the computers	  :  ,  
+Fire control: aim the guns yourself	 :   
+Hack fire control with your phone	     
+Watch the hacked cameras	   
+Hack the cameras with your phone	    
+Press F when the square is on the mark	   F 
+MISSED	 
+A guard is running for an alarm tower. Stop him!	       !
+He pressed the alarm, but it is dead	  ,   
+ALARM! The reaction force is leaving the guard house	!      
+Alarm tower wrecked. {0} left	    {0} 
+Alarm tower switched off. Its lamp is green now. {0} left	        {0} 
+Alarm tower wrecked. That was the last one: the alarm is dead	     :  
+Alarm tower switched off. Its lamp is green now. That was the last one: the alarm is dead	     :  
+Alarm ended. Guards are returning to their posts	     
+You are hit. Finish the charge later!	      !
+Sleeping powder is in the soup. Give it half a minute	       
+The soup works. It is quiet down here now	      
+You are hit. Get off the computer!	     !
+Fire control is yours. The guns shoot guards on their own, or you aim them from here	       ,     
+The alarm is dead, but its lamps still show red. Nobody will notice	 ,        
+HQ: Codes received. Good work. Now the fuel depot	 :      
+Your connection was traced. Guards nearby are on their way	      
+Your connection was traced. They sound the alarm!	      !
+Lamps and building lights are out. The computers still have power	     
+Alarm switched off. All tower lamps are green now, and guards may notice	     ,    
+All CCTV cameras are off	 CCTV  
+Guard tracking copied: every guard is marked	   :  
+It is getting dark. The guards switch the lamps on	    
+Sunrise. The guards switch the lamps off	   
+A guard found the man you tied up!	  ,    !
+A guard found a body!	    !
+You let him go. He is running for the alarm!	       !
+RADIO MAN! Kill him within 5 seconds or he calls the whole base	! 5   ,     
+He pressed his alarm button, but the alarm is dead. He told everybody by radio	  ,       
+He pressed his alarm button. The whole base knows	      
+Marked	
+This gun has no laser	   
+Optional objective done: {0}	  : {0}
+Mission would have failed: {0}	  : {0}
+Cameras and alarm are offline	   
+Launch codes downloaded	   
+Charge armed: {0} seconds. Get clear!	 : {0}   !
+You are on fire! Get out of it and hammer E	  !     E 
+The flames are out	  
+You are not hurt	  
+No injections left, and this scratch is not worth the knife	 ,       
+No injections left. Cutting the bullet out	      
+No grenades left	 
+No rocks left	 
+No knife. Find the one he threw away	       
+Picked up: {0}	: {0}
++{0} {1} rounds	{1}: +{0} 
+He took your knife and threw it away! Pick it up again	     !   
+CCTV has spotted you. Get out of its picture!	CCTV       !
+CCTV reported you, but the alarm is dead. Nearby guards are coming	CCTV  ,      
+CCTV has reported you!	CCTV    !
+SENTRY GUN! Get behind something solid	 !    
++{0} injection	+{0} 
++{0} injections	+{0} 
+(Left Ctrl to use)	(Left Ctrl  )
+Ammo picked up	 
+All ammo, grenades and rocks refilled	,     
+You have your knife again	   
+Pilot: "{0}"	: "{0}"
+Guard: "{0}"	: "{0}"
+Radio: "{0}, report. ... No answer. Somebody check on him."	: "{0},   ...       "
+Guard, behind the door: "Finally. Peace and quiet."	,  : "   "
+Ghost, I see you. Coming down now. Keep your head low.	,       
+Ghost, this is your ride. I am heading for the jungle clearing, east of the base. Come and find me.	,           
+The alarm lamp is green? Somebody switched it off. Look around!	  ?     !
+Watch out! There is a laser on you!	!   !
+Who's there?	 ?
+What is that red dot?	   ?
+A laser! Someone is behind us!	!   !
+Is somebody aiming at that wall?	     ?
+Man down! Over here!	  ! !
+There she is!	  !
+Contact! Open fire!	!  !
+Intruder! Right there!	! !
+I'm hit! Someone's shooting!	 !   !
+I'm hurt! Falling back!	 !  !
+Reloading! Cover me!	 !   !
+She was just here! Check every corner!	   !   !
+She is still close. Search the room!	    !
+She can't have gone far. Look everywhere!	      !
+I know you are in here! Search!	   ! !
+Don't let her slip away! Keep looking!	   !  !
+Check behind the crates!	  !
+Look in every room!	  !
+She's hiding. I can feel it.	     
+You can't hide for ever!	    !
+Cover the door, I'll look inside!	 ,   !
+Over here! Check this corner!	!   !
+Nobody rests until we have her!	      !
+Nothing here. Back to your posts, but stay sharp.	    ,   
+Command! Command, come in!	! ,  !
+Out of my way!	  !
+Keep her busy, I'm going around!	  ,   !
+Power's out. I'll check the switch.	    
+GRENADE!	!
+The sentry gun is shooting at us! Somebody hacked it!	    !   !
+That gun has gone mad! Take it out!	   !  !
+Got it! The gun is down!	 !  !
+Don't shoot! I give up!	  !   !
+Please! I have a family!	 !   !
+I won't tell anyone, I swear.	   , 
+Just tie me up. Please.	    
+I only work here!	     !
+Don't do it. Don't do it.	    
+Is she dead?	   ?
+This is for my friends.	   
+Let's make sure.	  
+Aaah. Much better.	  
+Did you see the launch schedule?	  ?
+I only see the kitchen schedule. Soup again.	     
+At least it is warm.	  
+You call that warm?	  ?
+My feet are soaked.	   
+Two years I have been asking for new boots.	     
+And?	?
+They sent me a form.	   
+I thought I heard something by the fence.	     
+It's always a fox.	   
+And if it isn't?	   ?
+Then it's a big fox.	  
+Who is on the tower tonight?	   ?
+Ivan. So nobody.	   
+Ha! He sleeps standing up.	!   
+It's a gift.	  
+Three more weeks and I'm home.	  ,  
+You said that three weeks ago.	    
+This time I mean it.	 
+Bring me back some decent coffee.	    
+Those sentry guns make me nervous.	     
+They know who we are.	  
+Who told you that?	  ?
+The man who used to stand next to them.	     
+Cards after the shift?	  ?
+You still owe me from last time.	   
+Double or nothing.	,   
+You are going to end up without trousers.	   
+The rain never stops here.	   
+It stops when the sun comes up.	  
+How do you know?	   ?
+I've been awake since yesterday.	    
+COLONEL HALE	 
+AANYA	
+PILOT	
+skip	 
+TEAM HEADQUARTERS	  
+Six hours before launch	   
+SATELLITE 04	 04
+LIVE	
+TOP SECRET	 
+OPERATION COLD WIRE	  
+CAMERAS AND ALARM	  
+LAUNCH CODES	 
+FUEL DEPOT	 
+BUNKER	
+(optional)	()
+SNIPERS	
+WAY OUT	 
+Come in, Aanya. Close the door. We don't have much time.	 ,         
+Six hours ago, a rogue unit took over this missile base in the mountains. They want to launch at dawn.	                
+Your first job is their eyes. Hack the cameras in the security hut, and shut down the alarm.	            
+Then get into their headquarters. The launch codes are on a computer there. Take them, and send them to us.	              
+After that, plant a charge at the fuel depot. No fuel, no launch.	      ,   
+There is also a bunker under the base. If you find the missile plans down there, I want them.	          
+Be careful. Snipers watch from the towers. And some guards carry their own alarm. If one of them sees you, you have five seconds.	                 
+When it is done, go east, into the jungle. A helicopter will pick you up there. Take good care of it. It is your only way out.	                  
+Understood. They won't even hear me breathe.	      
+Good luck, Ghost.	, 
+From here on you are a ghost, Aanya. No name. No flag. Nobody was ever there.	    ,   ,       
+That is how I like it.	  
+Ghost, thirty seconds to drop. It is dark, wet and ugly down there.	,      ,    
+Perfect.	
+Ghost is on the ground. Moving in.	    
+Ghost, report.	,  
+Codes sent. Fuel gone. They never knew my name.	        
+Good work, Aanya. Come home.	 ,    
+{0} of 3	3-  {0}
+[done]	[]
+[now]	[]
+All three lines changed. Restarting the program ...	      ...
+Replace line {0} with:	 {0}  :
+1 / 2 or click	1 / 2  
+Backspace	Backspace
+Click the line, or W / S and Enter	  ,  W / S  Enter
+unplug and leave	   
+They trace your connection: {0} %	   : {0} %
+Mistakes left before the alarm:	   :
+Click the line that says	   :
+Click the line with	   :
+and open it.	  
+and switch it off.	   
+and put yourself on it.	    
+and make it yours.	   
+The vault is LOCKED.	 
+The program HIDES the codes before it gives them out.	     
+The codes go to a SCREEN in this building.	     
+The LAMPS have their own power.	  
+When it gets dark, a BACKUP starts.	    
+Every lamp shines at 100 percent.	  100  
+The guns never shoot their FRIENDS.	      
+Their TARGET is the intruder. That is you!	    !
+Who holds the TRIGGER?	  ?
+Who OWNS the cameras?	  ?
+When a camera sees you, it WARNS the guards.	     
+The pictures go to the guards' SCREEN.	   
+Unlock the vault	 
+Make the codes readable	   
+Send the codes to your phone	   
+Cut the lamp wire	  
+Stop the backup	 
+Turn every lamp down	  
+Make friends with the guns	   
+Point them at the guards	   
+Take the trigger	   
+Take over the cameras	  
+Silence the warnings	  
+Send the picture to you	   
+Mouse	
+aim	
+fire	
+other gun	 
+automatic or manual	   
+leave	 
+other camera	 
+turn it	
+Hold the square on a guard, or click, to mark him	      ,  
+Your HQ is waiting for them.	    
+SEND TO HQ	  
+SENDING	 
+SENT	 
+Looking for the satellite ...	   ...
+Connected. Sending three codes ...	     ...
+HQ:	 :
+Codes received. That missile is not going anywhere.	      
+Good work.	 
+AUTOMATIC	
+the guns fire on guards	   
+MANUAL	
+only you pull the trigger	   
+Charge no. 3	  3
+Type it in.	  
+Press ACTIVATE.	ACTIVATE 
+Then RUN. 25 seconds!	  25 !
+Type the numbers or click them	     
+Enter	Enter
+activate	 
+Motor pool	 
+North barracks	 
+Radio station	 
+Water works	
+Shooting range	 
+Manhole	
+Refill all ammo	   
+WHAT THE SYMBOLS MEAN	 
+You	
+Guard	
+Your marker	 
+Climb here	 
+Hole in the fence	 
+Guard tower	 
+Alarm tower	 
+CCTV room	CCTV 
+Storage	
+Gate	
+Toilets	
+Radio	
+SNIPER WATCHES THIS SPOT	    
+1 AUTOMATIC	1 
+2 MANUAL	2 
+1   AUTOMATIC	1   
+2   MANUAL	2   
+HOW SHOULD THE GUNS WORK?	  ?
+The guns fire on guards by themselves	    
+The guns stay quiet. Only you pull the trigger	      
+automatic	
+manual	
+Fire control is yours. Choose automatic or manual	       
+Fire control: automatic, manual, or aim yourself	 : , ,    
+Careful! The mission needs this computer	!    
+Interrupted. Photograph the plans again	     
+Hide or show the objectives	   
+hide	
+Once the cameras are blind, go to the fire control building, and hack the sentry guns. They are deadly. They do not sleep, and they do not miss.	      ,          ,      
+And remember. Stealth is mandatory. You cannot afford to be spotted, not even once. If they see you, they will launch early.	                  
+FIRE CONTROL: SENTRY GUNS	 :  
+The whole base heard that shot. They are coming to look!	       !
+Gunfire! Everyone to that position!	 !    !
+Something is wrong here. Search everything!	       !
+SPACE  begin	SPACE   
+Take the launch key from the commander's safe	     
+Switch off the radar in the south base	    
+Blow up the missile launchers	   
+FAILED	
+Optional objective failed: {0}	  : {0}
+The soup is spilled all over the floor	    
+The missile plans are burnt	   
+The power computer is destroyed. The lamps stay on	      
+Good morning. Time to get up.	   
+Crack the safe	 
+Take the launch key	  
+You have the launch key. Without it they cannot fire by hand	            
+Hack the radar: switch off the air defence	  :    
+The radar is blind. The helicopter can come in now	     
+The radar computer is destroyed. That works too, but everybody heard it	      ,    
+The missile launcher is destroyed. The sky is safer now	     
+Command post	 
+Radar station	 
+Missile launchers	 
+South alarm tower	  
+Radar base gate	  
+THE SOUTH BASE	 
+LAUNCH KEY	 
+RADAR AND LAUNCHERS	  
+There is more. At the end of the south road, they have a second base. It guards the sky, with a radar and two missile launchers.	                  
+Get into the command post there. The launch key is in the commander's safe. Take it, and they cannot fire by hand.	                
+Then switch off the radar, and blow up the launchers. If you don't, they will shoot your helicopter out of the sky.	                
+three lines let the missiles shoot at everything that flies	        
+Switch the radar off	  
+Stop the launchers	 
+Keep it quiet	   
+The RADAR has its own switch.	   
+When it finds a plane, it FIRES.	    
+Every minute it REPORTS to headquarters.	      
+Hold C	C  
+Lie flat and crawl. Hardest to see	      
+Lying flat hides you best, but you crawl slowly. C or Space gets you up again.	     ,    C  Space  
+PISTOL	
+Hold R	R  
+Hold F	F  
+Silencer on or off	   
+Throw a grenade. Hold it: the fuse ticks and you see where it lands	           
+Middle mouse	  
+Put the pin back in	  
+Phone: your hacked cameras and sentry guns	:       
+Hold the fire button after a sniper shot and you fly with the bullet.	     ,    
+Take the silencer off	 
+Put the silencer on	 
+Silencer on: quiet, but the bullets are weaker	 :  ,   
+Silencer off: full power, and everybody hears it	 :  ,   
+Release G	G 
+throw	
+pin back in	  
+The pin is back in	   
+Your phone is still plugged into the computer	    
+Your phone is still plugged into the other computer	     
+Nothing to control yet. Hack the cameras or the sentry guns first	          
+You are hit. Put the phone away!	   !
+The cameras are not hacked yet	   
+The sentry guns are not hacked yet	    
+GUN HEALTH	 
+GUN DESTROYED	 
+cameras	
+sentry guns	 
+put it away	 
+leave, and go on later	 ,  
+Go on with the hacking	  
+KABIR	
+Ten minutes later	  
+THE CAMERA NETWORK	 
+LIVE: THE CAMERAS	: 
+LIVE: THE SENTRY GUNS	:  
+Aanya, wait. You were really going to leave without saying goodbye?	,        ?
+Kabir. You know I hate goodbyes.	   ,       
+Then take this instead. I built it for you. It looks like a phone, but it is a key to their whole network.	        ,      
+Every camera in that base reports to one computer, in the security hut. Plug the phone in there once, and it leaves a back door behind.	             ,       
+From then on, the cameras work for you. They stop seeing you, and you see everything they see. Live, from anywhere on the base.	           ,        ,    
+The sentry guns are the same. Break into the fire control computer, and they take their orders from you. Let them hunt on their own, or aim and fire them yourself.	        ,           ,       
+So use it. Look around a corner before you walk around it. Mark every guard. And let their own guns make the noise, while you are somewhere else.	                  ,       
+And if they smash the computer?	     ?
+Too late. The back door sits in the cameras and the guns themselves. Once you are in, nobody can throw you out.	                   
+Other men bring flowers.	   
+Flowers don't open doors. Come back to me, Aanya.	        , 
+I always do.	  
+Phone: change between cameras and sentry guns	:      

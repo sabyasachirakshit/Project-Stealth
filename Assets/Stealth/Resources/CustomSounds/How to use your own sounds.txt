@@ -1,0 +1,15 @@
+Put your own sound files in this folder and give them the same name as the sound you want to replace.
+The game always looks here first, then falls back to the built-in sound in Resources/Sounds.
+
+Examples (.wav, .ogg or .mp3):
+  Alarm          the base alarm (use a loop)
+  Silenced       your pistol
+  Sniper         your sniper rifle
+  Rifle          assault rifle, also used by most guards
+  Shotgun, Lmg   shotgun and machine gun
+  PlayerHurt1, PlayerHurt2, PlayerHurt3, PlayerDeath
+  GuardHurt1 to GuardHurt3, GuardDeath1 to GuardDeath3
+  GuardAlert1 to GuardAlert3     what guards shout when they spot you
+  Whistle, Explosion, Step1 to Step4
+
+The full list is every file name in Resources/Sounds.
