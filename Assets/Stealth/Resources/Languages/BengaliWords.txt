@@ -643,3 +643,4 @@ The places go to a MAP in this laboratory.	   �
 Grenade! Flush her out!	!    !
 Grenade out! Get back!	 !  !
 Grenade! Run!	! !
+Laser on or off. Next to a body: drag it	     :  

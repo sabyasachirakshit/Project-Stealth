@@ -77,12 +77,11 @@ For a bigger picture, set **Play Maximized** in the bar above the game picture.
 | `R` | Reload. Hold it to look at your weapon |
 | `1` to `6` | Choose a weapon |
 | Hold `F` | Silencer on or off |
-| `L` | Laser on or off |
+| `X` | Laser on or off. Next to a body: drag it |
 | `Caps Lock` | Focus: slow motion |
 | `F` | Knife takedown |
 | `V` | Knock out a guard from behind, or night vision |
 | `E` | Use, open, climb, pick up, tie hands |
-| `X` | Drag a body |
 | `G` | Grenade. Hold it to see where it lands |
 | Middle mouse | Put the grenade pin back in |
 | `T` | Throw a stone |

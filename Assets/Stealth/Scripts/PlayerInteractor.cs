@@ -449,7 +449,7 @@ namespace ProjectStealth
             int weapon = GunOf(best.type);
             Prompt = (best.ammo > 0 ? "E  Take " + (guns.weapons[weapon].owned ? "ammo" : guns.weapons[weapon].name.ToLower()) + "     " : "") + "X  Drag body";
             if (best.ammo > 0 && kb.eKey.wasPressedThisFrame) guns.Stow(() => { if (best && best.ammo > 0) Strip(best, weapon); }, best.body.Chest, PlayerWeapons.Touch.Take);
-            if (kb.xKey.wasPressedThisFrame) dragged = best;
+            if (kb.xKey.wasPressedThisFrame) { dragged = best; XTaken = Time.frameCount; }
             return true;
         }
 
@@ -487,11 +487,15 @@ namespace ProjectStealth
             }
         }
 
+        /// The frame in which X was for a body, not for the laser.
+        public static int XTaken { get; private set; } = -1;
+
         void Drag(Keyboard kb)
         {
             Prompt = "X  Drop body";
             Vector3 hands = transform.position + transform.forward * 0.95f + Vector3.up * 0.45f;
             dragged.body.DragTo(hands);
+            if (kb.xKey.wasPressedThisFrame) XTaken = Time.frameCount;
             if (kb.xKey.wasPressedThisFrame || Vector3.Distance(dragged.BodyPosition, transform.position) > 3.5f) dragged = null;
         }
     }

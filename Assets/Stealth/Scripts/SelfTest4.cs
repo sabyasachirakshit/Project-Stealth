@@ -35,6 +35,7 @@ namespace ProjectStealth
                 case "calm": return CalmHands();
                 case "gunhunt": return HuntTest();
                 case "bombme": return BombMe();
+                case "laserx": return LaserX();
                 case "falling": return Falling();
                 case "take": return TakeTest();
                 case "kabir": return KabirScene();
@@ -225,6 +226,15 @@ namespace ProjectStealth
         }
 
         /// You fire one of the hacked guns by hand: they go for that one, and somebody runs for the alarm.
+        IEnumerator LaserX()
+        {
+            foreach (var x in GuardAI.All) x.paused = true; bool was = GameSettings.Laser; GameSettings.Laser = true; Put(new Vector3(20f, 0f, 0f), new Vector3(60f, 1.4f, 0f)); yield return W(0.8f); yield return Shot("lx0");
+            yield return Press(Key.X); yield return W(0.3f); log.AppendLine("X: laser " + GameSettings.Laser); yield return Shot("lx1"); yield return Press(Key.X); yield return W(0.3f); log.AppendLine("X again: laser " + GameSettings.Laser);
+            var g = Free(1)[0]; Bring(g, p.transform.position + p.transform.forward * 1.4f, 0f); yield return W(0.3f); g.TakeHit(500f, BodyPart.Head, Vector3.forward, g.HeadPosition, 1f); yield return W(2f); Put(g.BodyPosition - Vector3.forward * 1.1f - Vector3.up * g.BodyPosition.y, g.BodyPosition); yield return W(0.4f);
+            log.AppendLine("next to a body: '" + hands.Prompt + "'"); yield return Press(Key.X); yield return W(0.3f); log.AppendLine("X: '" + hands.Prompt + "', laser still " + GameSettings.Laser); yield return Press(Key.X); yield return W(0.3f); log.AppendLine("X: '" + hands.Prompt + "', laser still " + GameSettings.Laser);
+            Put(new Vector3(24f, 0f, 14f), new Vector3(60f, 1.4f, 14f)); yield return W(0.4f); yield return Press(Key.X); yield return W(0.2f); log.AppendLine("away from it, X: laser " + GameSettings.Laser); GameSettings.Laser = was; GameSettings.Save();
+        }
+
         IEnumerator BombMe()
         {
             foreach (var x in GuardAI.All) x.paused = true; MissionManager.Invincible = true; var old = GameSettings.Difficulty; GameSettings.Difficulty = Difficulty.Veteran;

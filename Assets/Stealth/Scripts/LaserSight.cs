@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace ProjectStealth
 {
-    /// The laser on your guns: a thin beam that glitters in the rain, and a dot where it lands. L switches it.
+    /// The laser on your guns: a thin beam that glitters in the rain, and a dot where it lands. X switches it.
     [DefaultExecutionOrder(60)]
     public class LaserSight : MonoBehaviour
     {
@@ -74,7 +74,7 @@ namespace ProjectStealth
         {
             var kb = Keyboard.current;
             if (kb == null || !MissionManager.Playing || player.Dead || CctvComputer.Current || BombScreen.Open) return;
-            if (!kb.lKey.wasPressedThisFrame) return;
+            if (!kb.xKey.wasPressedThisFrame || PlayerInteractor.XTaken == Time.frameCount) return; // next to a body, X takes the body
             if (!guns.Current.model.laser) { Hud.Message("This gun has no laser"); return; }
             GameSettings.Laser = !GameSettings.Laser;
             GameSettings.Save();
