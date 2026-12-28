@@ -34,6 +34,7 @@ namespace ProjectStealth
                 case "hitlast": return HitAtTheEnd();
                 case "calm": return CalmHands();
                 case "gunhunt": return HuntTest();
+                case "bombme": return BombMe();
                 case "falling": return Falling();
                 case "take": return TakeTest();
                 case "kabir": return KabirScene();
@@ -224,6 +225,33 @@ namespace ProjectStealth
         }
 
         /// You fire one of the hacked guns by hand: they go for that one, and somebody runs for the alarm.
+        IEnumerator BombMe()
+        {
+            foreach (var x in GuardAI.All) x.paused = true; MissionManager.Invincible = true; var old = GameSettings.Difficulty; GameSettings.Difficulty = Difficulty.Veteran;
+            Vector3 stand = new Vector3(20f, 0f, -120f); Ground(ref stand); var men = Free(4); int shots = 0; var known = new System.Collections.Generic.HashSet<Throwable>();
+            for (int i = 0; i < men.Length; i++) { Vector3 q = stand + new Vector3((i - 1.5f) * 5f, 0f, 17f + i % 2 * 3f); Ground(ref q); Bring(men[i], q, 180f); men[i].paused = false; }
+            Put(stand, stand + Vector3.forward * 10f + Vector3.up); GuardAI.Bombs = 0; yield return W(0.4f); foreach (var g in men) g.Alert(stand); float t0 = Time.time, first = -1f; MissionManager.Absorbed = 0f; float before = 0f;
+            while (Time.time - t0 < 34f)
+            {
+                foreach (var t in Throwable.AtYou) if (known.Add(t)) { if (first < 0f) first = Time.time - t0; StartCoroutine(Follow(t, stand)); }
+                if (shots < 14 && (Throwable.AtYou.Count > 0 || men.Any(g => g.Throws)) && Time.time - before > 0.3f) { before = Time.time; var g = men.FirstOrDefault(x => x.Throws); if (shots < 4 && g) p.Face(Quaternion.LookRotation(g.transform.position - p.transform.position).eulerAngles.y, 2f); yield return Shot("bm" + (shots++).ToString("00")); }
+                if (men[0].State != GuardState.Combat && Time.time - t0 > 12f && Time.time - t0 < 12.1f) log.AppendLine("states " + string.Join(", ", men.Select(m => m.State)));
+                yield return null;
+            }
+            log.AppendLine("first grenade after " + first.ToString("0.0") + " s, thrown at me " + GuardAI.Bombs + " in 34 s, guards down " + men.Count(g => !g.Active) + ", damage " + MissionManager.Absorbed.ToString("0"));
+            // shot in the middle of a throw: it falls out of his hand
+            foreach (var g in men) g.paused = true; var one = Free(14).Last(); Vector3 at = stand + Vector3.forward * 15f; Ground(ref at); Bring(one, at, 180f); one.paused = false; one.Alert(stand); t0 = Time.time; GuardAI.NoWait(); while (!one.Holds && Time.time - t0 < 25f) { GuardAI.NoWait(); yield return null; }
+            log.AppendLine("he holds one " + one.Holds + ", " + one.Doing + " after " + (Time.time - t0).ToString("0.0") + " s"); int lying = FindObjectsByType<Throwable>().Length; one.TakeHit(500f, BodyPart.Head, Vector3.forward, one.HeadPosition, 1f); yield return null; yield return null; log.AppendLine("out " + one.IsOut + ", falls from his hand " + (FindObjectsByType<Throwable>().Length > lying)); yield return Shot("bm_fall"); yield return W(3f);
+            // next to a computer the mission needs they do not throw
+            var pc = FindObjectsByType<CctvComputer>().First(c => c.desk && c.alarmToo); log.AppendLine("spares the camera computer " + !GuardAI.MayBomb(pc.transform.position) + ", open field " + GuardAI.MayBomb(stand)); GameSettings.Difficulty = old; MissionManager.Invincible = false;
+        }
+        IEnumerator Follow(Throwable t, Vector3 stand)
+        {
+            float landed = -1f; Vector3 at = Vector3.zero, start = t.transform.position; float t0 = Time.time;
+            while (t) { at = t.transform.position; if (landed < 0f && Time.time - t0 > 0.3f && t.GetComponent<Rigidbody>().linearVelocity.magnitude < 3f) landed = Time.time; yield return null; }
+            log.AppendLine("   grenade from " + Vector3.Distance(start, stand).ToString("0") + " m, blew up " + Vector3.Distance(at, p.transform.position).ToString("0.0") + " m from me, flew and lay " + (Time.time - t0).ToString("0.0") + " s, on the ground " + (landed < 0f ? 0f : Time.time - landed).ToString("0.0") + " s");
+        }
+
         IEnumerator HuntTest()
         {
             GuardAI.Blind = true; MissionManager.Invincible = true; SentryGun.TakeOver(); SentryGun.SetAutomatic(false); foreach (var x in GuardAI.All) x.paused = true;

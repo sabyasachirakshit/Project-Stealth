@@ -123,6 +123,11 @@ namespace ProjectStealth
         public static float CameraEyes => Pick(1f, 1f, 1.7f, 2f);
         /// Veteran: they aim at your head. Four or five bullets and it is over.
         public static bool HeadHunters => Difficulty == Difficulty.Veteran;
+        /// Grenades thrown at you: seconds between two of them, seconds you have once it lies there, how far off they land, how hard they hit.
+        public static float BombPause => Pick(32f, 20f, 13f, 9f);
+        public static float BombFuse => Pick(3.0f, 2.5f, 2.1f, 1.8f);
+        public static float BombError => Pick(3.2f, 2.3f, 1.6f, 1.1f);
+        public static float BombPower => Pick(140f, 180f, 230f, 260f);
         public static float GuardHearing => Pick(0.8f, 1f, 1.1f, 1.25f);
     }
 }

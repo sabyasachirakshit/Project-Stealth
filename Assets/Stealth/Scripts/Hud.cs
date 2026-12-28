@@ -1032,6 +1032,20 @@ namespace ProjectStealth
                 Symbol(kn, knifeIcon, new Color(0.70f, 0.92f, 1f), 34f + 3f * Mathf.Sin(Time.time * 5f));
                 Label(kn + new Vector2(0f, 30f), Mathf.RoundToInt(Vector3.Distance(ThrownKnife.Lying.transform.position, player.transform.position)) + " m", new Color(0.70f, 0.92f, 1f));
             }
+            // A live grenade: a red one around the crosshair shows the way to it, and another one lies on the thing itself.
+            foreach (var t in Throwable.AtYou)
+            {
+                if (!t) continue;
+                Vector3 to = t.transform.position - player.transform.position;
+                if (to.magnitude > 16f) continue;
+                float a = Vector3.SignedAngle(player.transform.forward, new Vector3(to.x, 0f, to.z), Vector3.up) * Mathf.Deg2Rad, beat = 1f + 0.14f * Mathf.Sin(Time.time * (t.Left < 0.7f ? 34f : 18f));
+                Vector2 way = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
+                bool danger = to.magnitude < t.blastRadius;
+                Color c = danger ? Red : Amber;
+                Symbol(way * 140f, grenadeIcon, c, 72f * beat);
+                Label(way * 140f + new Vector2(0f, -48f), Mathf.RoundToInt(to.magnitude) + " m", c);
+                if (ToCanvas(cam, t.transform.position + Vector3.up * 0.3f, out Vector2 lies) && lies.magnitude > 230f) Symbol(lies, grenadeIcon, c, 30f);
+            }
             for (int i = symbolCount; i < symbols.Count; i++) symbols[i].enabled = false;
             for (int i = dotCount; i < dots.Count; i++) dots[i].enabled = false;
             for (int i = labelCount; i < labels.Count; i++) labels[i].enabled = false;

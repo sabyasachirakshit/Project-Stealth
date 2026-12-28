@@ -640,3 +640,6 @@ Make the places readable	   
 The program HIDES the place before it gives it out.	        
 Send the places to your map	    
 The places go to a MAP in this laboratory.	        
+Grenade! Flush her out!	!   !
+Grenade out! Get back!	 !  !
+Grenade! Run!	! !

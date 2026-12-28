@@ -200,7 +200,7 @@ namespace ProjectStealth
         IEnumerator Usb()
         {
             foreach (var x in GuardAI.All) x.paused = true; var c = FindObjectsByType<CctvComputer>().First(x => x.alarmToo); Vector3 at = c.desk.TransformPoint(new Vector3(0.1f, 0f, -0.95f)); Put(at, c.transform.position); yield return W(0.8f); log.AppendLine("prompt " + hands.Prompt); yield return Press(Key.E); yield return W(1.7f); yield return Film("us_", 16, 0.08f);
-            float w0 = Time.time; while (!HackScreen.Open && Time.time - w0 < 8f) yield return null; yield return W(0.6f); var ui = FindAnyObjectByType<HackScreen>(); yield return Shot("us_code"); int n = 0; log.AppendLine("chances " + ui.Left); for (int i = 0; i < ui.Puzzle.lines.Count && ui.Left > 0; i++) if (ui.Puzzle.lines[i].goal < 0 && ui.Puzzle.lines[i].text.Length > 0) { ui.PickLine(i); n++; yield return W(0.15f); if (n == 3) yield return Shot("us_chances"); }
+            float w0 = Time.time; while (!HackScreen.Open && Time.time - w0 < 8f) yield return null; yield return W(0.6f); var ui = c.GetComponentInChildren<HackScreen>(); yield return Shot("us_code"); int n = 0; log.AppendLine("chances " + ui.Left); for (int i = 0; i < ui.Puzzle.lines.Count && ui.Left > 0; i++) if (ui.Puzzle.lines[i].goal < 0 && ui.Puzzle.lines[i].text.Length > 0) { ui.PickLine(i); n++; yield return W(0.15f); if (n == 3) yield return Shot("us_chances"); }
             yield return W(1.2f); log.AppendLine("after " + n + " mistakes: alarm " + AlarmSystem.Instance.Active + ", at the computer " + (bool)CctvComputer.Current); yield return Shot("us_alarm");
         }
 

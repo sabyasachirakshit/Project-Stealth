@@ -132,6 +132,7 @@ namespace ProjectStealth
                 if (State != GuardState.Combat) return; // he is the one running
             }
 
+            if (BombHer(p, dt)) return;
             Reload(dt);
             if (CallIn(p, dt)) return;
             if (type == GuardType.Sniper && holdPosition)

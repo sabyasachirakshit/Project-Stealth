@@ -880,8 +880,12 @@ namespace ProjectStealth
         }
 
         /// Guards live: patrols, noises, supplies, then all objectives and the way out.
+        /// Like a real player: on fire, she beats the flames out.
+        IEnumerator BeatFlames() { var burn = FindAnyObjectByType<PlayerBurn>(); while (burn) { if (PlayerBurn.Burning) burn.Beat(); yield return new WaitForSeconds(0.14f); } }
+
         IEnumerator Mission()
         {
+            StartCoroutine(BeatFlames());
             var m = MissionManager.Instance;
             var from = GuardAI.All.ToDictionary(g => g, g => g.transform.position);
             for (int i = 0; i < 4; i++)
@@ -1047,7 +1051,7 @@ namespace ProjectStealth
             float from = Time.time; int k = 1;
             foreach (float at in new[] { 1.1f, 1.45f, 2.25f, 2.75f, 3.25f, 4.2f, 5.0f }) { while (Time.time - from < at) yield return null; yield return Shot("c" + (k++).ToString("00") + "_cable"); }
             float wait = Time.time + 4f; while (!HackScreen.Open && Time.time < wait) yield return null;
-            var ui = FindAnyObjectByType<HackScreen>();
+            var ui = pc.GetComponentInChildren<HackScreen>();
             log.AppendLine("code open " + HackScreen.Open + ", lines " + ui.Puzzle.lines.Count);
             yield return W(0.5f); yield return Shot("c10_code");
             ui.PickLine(ui.Puzzle.lines.Count - 1); yield return W(0.3f);
@@ -1236,7 +1240,7 @@ namespace ProjectStealth
             Put(pc.desk.TransformPoint(new Vector3(0.1f, 0f, -1.15f)), pc.desk.TransformPoint(new Vector3(0.05f, 1.1f, 0.1f))); yield return W(0.7f); log.AppendLine("prompt: " + hands.Prompt); yield return Shot("S3_desk");
             yield return Press(Key.E); if (!CctvComputer.Current) pc.Use(p);
             float wait = Time.time + 9f; while (!HackScreen.Open && Time.time < wait) yield return null;
-            var ui = FindObjectsByType<HackScreen>().First(u => u.Puzzle != null && !u.Live); yield return W(0.5f); yield return Shot("S4_code");
+            var ui = pc.GetComponentInChildren<HackScreen>(); yield return W(0.5f); yield return Shot("S4_code");
             for (int g = 0; g < 3; g++) { ui.PickLine(ui.Puzzle.LineOf(g)); yield return W(0.3f); if (g == 1) yield return Shot("S5_option"); ui.PickOption(ui.Puzzle.goals[g].right); yield return W(0.3f); }
             wait = Time.time + 5f; while (!ui.Live && Time.time < wait) yield return null; yield return W(1.2f);
             log.AppendLine("live " + ui.Live + ", guns yours " + SentryGun.Yours); yield return Shot("S6_live");

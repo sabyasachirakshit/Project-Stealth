@@ -98,7 +98,7 @@ namespace ProjectStealth
         bool Panics()
         {
             if (Flames <= 0f || !Active || rising >= 0f || State == GuardState.Sleep) { body.flail = 0f; return false; }
-            DropBomb();
+            Fumble();
             StopHabit();
             LeaveCover();
             if (body.gun && !holdPosition) body.DropGun(transform.forward + Vector3.up);

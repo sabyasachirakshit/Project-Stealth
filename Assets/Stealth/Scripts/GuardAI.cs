@@ -158,8 +158,10 @@ namespace ProjectStealth
 
         void Update()
         {
+            if (lobbing >= 0f && (IsOut || State == GuardState.Grabbed || State == GuardState.Downed)) Fumble();
             if (paused || IsOut || BulletComing || State == GuardState.Grabbed || !MissionManager.Running) return;
             stateTime += Time.deltaTime;
+            if (lobbing >= 0f && State != GuardState.Combat && !foe) DropBomb();
 
             if (GetUp()) return;
             if (State == GuardState.Downed) { Downed(); return; }
@@ -168,7 +170,7 @@ namespace ProjectStealth
             if (State == GuardState.Tied) { TiedUp(); return; }
             if (Panics()) return;
             if (AtYourBody(Time.deltaTime)) return;
-            if (Ducking()) return;
+            if (lobbing < 0f && Ducking()) return;
 
             Sense();
             Hunt();

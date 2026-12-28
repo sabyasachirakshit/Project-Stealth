@@ -14,6 +14,13 @@ namespace ProjectStealth
 
         /// A guard threw it: nobody can blame you.
         [System.NonSerialized] public bool byGuard;
+        /// Thrown at you by a guard. You hear it tick and see where it lies.
+        [System.NonSerialized] public bool atPlayer;
+        public static readonly System.Collections.Generic.List<Throwable> AtYou = new System.Collections.Generic.List<Throwable>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset() { AtYou.Clear(); }
+        void OnDestroy() { AtYou.Remove(this); }
+        public float Left => fuse - age;
         int bounces;
         float age, nextSound;
 
@@ -28,6 +35,12 @@ namespace ProjectStealth
             int was = (int)(age / PlayerWeapons.TickTime);
             age += Time.deltaTime;
             int now = (int)(age / PlayerWeapons.TickTime);
+            if (atPlayer && bounces > 0)
+            {
+                // faster and faster
+                float beat = Left > 0.7f ? 0.30f : 0.15f;
+                if ((int)(Left / beat) != (int)((Left + Time.deltaTime) / beat)) Sfx.Play(Left > 0.7f ? "Tick" : "TickLast", transform.position, 1f, 26f, 0f);
+            }
             if (ticking && now != was && now < PlayerWeapons.Ticks) Sfx.Play(now >= PlayerWeapons.Ticks - 2 ? "TickLast" : "Tick", transform.position, 0.9f, 22f, 0f);
             if (explosive && age >= fuse)
             {
@@ -45,7 +58,8 @@ namespace ProjectStealth
             nextSound = Time.time + 0.12f;
             Sfx.Play(explosive ? "GrenadeBounce" : "RockLand", transform.position, Mathf.Clamp01(c.relativeVelocity.magnitude / 9f), 30f, 0.1f);
             if (bounces == 0 && explosive) GuardAI.Beware(transform.position, fuse - age);
-            if (bounces++ == 0) Noise.Emit(transform.position, explosive ? 7f : noiseRadius);
+            if (bounces == 0 && atPlayer && PlayerController.Instance && Vector3.Distance(PlayerController.Instance.transform.position, transform.position) < blastRadius + 1f) Hud.Message("Grenade! Run!");
+            if (bounces++ == 0 && !atPlayer) Noise.Emit(transform.position, explosive ? 7f : noiseRadius);
         }
     }
 }

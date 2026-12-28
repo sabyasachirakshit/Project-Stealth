@@ -18,7 +18,7 @@ namespace ProjectStealth
         public static int Lobbed;
         public bool FightsGun => foe && Time.time > foeKnown;
 
-        void ResetSentry() { foe = null; foeKnown = foeShot = foeWalk = foeUntil = foeCall = nextBomb = 0f; lobbing = -1f; foeLeft = 0; bombs = 2; bombInHand = null; }
+        void ResetSentry() { foe = null; foeKnown = foeShot = foeWalk = foeUntil = foeCall = nextBomb = 0f; lobbing = -1f; foeLeft = 0; bombs = 2; bombInHand = null; ResetBomber(); }
 
         /// One of the guns is not on their side any more.
         public void Betrayed(SentryGun gun)
@@ -98,72 +98,17 @@ namespace ProjectStealth
 
         // ---------------------------------------------------------------- a grenade for the gun
 
-        const float LobTime = 1.15f, LobAt = 0.56f;
-
-        void DropBomb() { lobbing = -1f; body.lob = -1f; if (bombInHand) Destroy(bombInHand); }
-
-        static float Air(float far) => Mathf.Clamp(far / 13f, 0.75f, 1.6f);
-
-        /// Nothing in the way of the throw: no container, no roof, no lamp post.
-        bool FreeArc(Vector3 at, float far)
-        {
-            Vector3 from = HeadPosition + (at - HeadPosition).normalized * 0.45f + Vector3.up * 0.15f, to = foe.transform.position + Vector3.up * 0.35f;
-            float air = Air(far);
-            Vector3 v = (to - from) / air - 0.5f * air * Physics.gravity, last = from;
-            for (int i = 1; i <= 9; i++)
-            {
-                float t = air * i / 10f;
-                Vector3 p = from + v * t + 0.5f * t * t * Physics.gravity;
-                if (Physics.SphereCast(last, 0.12f, (p - last).normalized, out var hit, (p - last).magnitude, Layers.World, QueryTriggerInteraction.Ignore) && hit.collider.GetComponentInParent<SentryGun>() != foe) return false;
-                last = p;
-            }
-            return true;
-        }
-
         /// True while he is throwing.
         bool Lob(Vector3 at, float far, bool clear, float dt)
         {
-            if (lobbing < 0f)
-            {
-                if (bombs <= 0 || !clear || far < 8.5f || far > 26f || holdPosition || type == GuardType.Signaller || Time.time < nextBomb || reloading > 0f) return false;
-                foreach (var g in All) if (g != this && g.Active && Vector3.Distance(g.transform.position, at) < 6.5f) return false; // not on his own men
-                if (!FreeArc(at, far)) return false;
-                nextBomb = Time.time + Random.Range(2.6f, 4.2f);
-                bombs--; lobbing = 0f;
-                if (Squad.Instance) Squad.Instance.Say(this, "Grenade! Blow that gun up!");
-                Sfx.Play("Pin", HeadPosition, 0.6f, 18f);
-            }
-            Stop();
-            if (agent.enabled) agent.updateRotation = false;
-            Face(at, 420f);
-            body.aiming = false;
-            body.crouch = 0f;
-            float was = lobbing;
-            lobbing += dt / LobTime;
-            body.lob = lobbing;
-            if (!bombInHand && lobbing > 0.12f && lobbing < LobAt)
-            {
-                bombInHand = Instantiate(Fx.Lib.grenadePrefab, body.LeftHand.position, body.LeftHand.rotation, body.LeftHand);
-                Destroy(bombInHand.GetComponent<Throwable>());
-                bombInHand.GetComponent<Rigidbody>().isKinematic = true;
-                foreach (var c in bombInHand.GetComponentsInChildren<Collider>()) c.enabled = false;
-                bombInHand.transform.position = body.LeftHand.position + (body.LeftHand.position - body.LeftElbow.position).normalized * 0.09f;
-            }
-            if (was < LobAt && lobbing >= LobAt)
-            {
-                if (bombInHand) Destroy(bombInHand);
-                Vector3 from = HeadPosition + transform.forward * 0.45f + Vector3.up * 0.15f, to = foe.transform.position + Vector3.up * 0.35f + Random.insideUnitSphere * 0.4f;
-                float air = Air(far);
-                var go = Instantiate(Fx.Lib.grenadePrefab, from, Random.rotation);
-                var b = go.GetComponent<Rigidbody>();
-                b.linearDamping = 0f;
-                b.linearVelocity = (to - from) / air - 0.5f * air * Physics.gravity;
-                b.angularVelocity = Random.insideUnitSphere * 10f;
-                var t = go.GetComponent<Throwable>(); t.fuse = air + 0.55f; t.byGuard = true;
-                Sfx.Play("Throw", from, 0.7f, 22f, 0.1f);
-                Lobbed++;
-            }
-            if (lobbing >= 1f) { lobbing = -1f; body.lob = -1f; foeShot = Time.time + 0.3f; }
+            if (lobbing >= 0f) return Throwing(dt);
+            if (bombs <= 0 || !clear || far < 8.5f || far > 26f || holdPosition || type == GuardType.Signaller || Time.time < nextBomb || reloading > 0f) return false;
+            foreach (var g in All) if (g != this && g.Active && Vector3.Distance(g.transform.position, at) < 6.5f) return false; // not on his own men
+            Vector3 to = foe.transform.position + Vector3.up * 0.35f;
+            if (!FreeArc(to, Air(far), foe)) return false;
+            nextBomb = Time.time + Random.Range(2.6f, 4.2f);
+            StartThrow(to + Random.insideUnitSphere * 0.4f, Air(far), 0.55f, false);
+            if (Squad.Instance) Squad.Instance.Say(this, "Grenade! Blow that gun up!");
             return true;
         }
     }
