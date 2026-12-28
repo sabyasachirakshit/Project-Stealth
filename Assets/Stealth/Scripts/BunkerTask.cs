@@ -13,13 +13,19 @@ namespace ProjectStealth
         [Tooltip("What this needs: the soup pot, the table with the plans.")]
         public Breakable[] needs;
         bool done, finished;
+        float sprinkle;
 
-        void Awake() { done = finished = false; if (flash) flash.enabled = false; }
+        void Awake() { done = finished = false; sprinkle = 0f; if (flash) flash.enabled = false; }
         public override bool Available => !done;
 
         /// The pot is gone, and the soup with it.
         void Update()
         {
+            if (!done && objective == ObjectiveId.Soup && PlayerInteractor.Holding(this) && Time.time > sprinkle)
+            {
+                sprinkle = Time.time + 0.07f;
+                Fx.Burst(transform.position + Vector3.up * 0.10f, Vector3.down, new Color(1f, 1f, 1f, 0.8f), 3, 0.15f, 0.012f, 0.45f, 0.5f);
+            }
             if (finished || needs == null || needs.Length == 0 || !MissionManager.Running) return;
             foreach (var n in needs)
             {

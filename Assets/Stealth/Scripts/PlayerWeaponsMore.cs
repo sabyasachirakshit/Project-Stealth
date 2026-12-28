@@ -11,7 +11,7 @@ namespace ProjectStealth
     {
         // ================================================================ what a held key is doing, for the screen
 
-        const float InspectHold = 3f, FitTime = 3.3f, FitDone = 0.82f;
+        const float InspectHold = 2f, FitTime = 3.3f, FitDone = 0.82f;
         float heldR = -1f, armF = -1f;
         public float HoldShare => fitting >= 0f && !fitted ? Mathf.Clamp01(fitting / FitDone) : heldR > 0.45f ? Mathf.Clamp01(heldR / InspectHold) : 0f;
         public string HoldText => fitting >= 0f && !fitted ? (Current.silenced ? "Hold F  Take the silencer off" : "Hold F  Put the silencer on") : heldR > 0.45f ? "Hold R  Look at your weapon" : "";
@@ -363,25 +363,59 @@ namespace ProjectStealth
         Action afterStow;
         Transform reachFor;
         float stowFor, useHand, drawAt;
-        bool twoHands, reloadLater;
+        bool busyHand, reloadLater;
         /// The gun is on its way down, or she is still busy with her hands.
         public bool Stowing => afterStow != null || Time.time < drawAt;
 
+        /// What her hand does out there: takes hold of a handle, presses something, or picks something up.
+        public enum Touch { Handle, Press, Take }
+        Touch touch;
+        float closed, sinceTake;
+        Transform carried;
+        Vector3 carryFrom;
+        Quaternion carryTurn, carryHeld;
+
         /// Puts the gun away, does it, and takes the gun out again. at: what her hand goes to, or null.
-        public void Stow(Action then, Transform at = null)
+        public void Stow(Action then, Transform at = null, Touch how = Touch.Handle)
         {
             if (afterStow != null) return;
             if (throwing >= 0f || inject >= 0f || surgery >= 0f || gadget >= 0f || fitting >= 0f) { then(); return; } // the gun is down already
-            afterStow = then; stowFor = 0f; reachFor = at; twoHands = false;
+            afterStow = then; stowFor = 0f; reachFor = at; busyHand = false; work = null; touch = how; closed = 0f;
             Down();
         }
 
+        /// The thing itself comes along in her hand. Only its looks: the real one is already in her pocket.
+        public void Carry(Transform thing)
+        {
+            LetItGo();
+            carried = new GameObject("In her hand").transform;
+            carried.SetPositionAndRotation(thing.position, thing.rotation);
+            foreach (var m in thing.GetComponentsInChildren<MeshRenderer>())
+            {
+                var f = m.GetComponent<MeshFilter>();
+                if (!m.enabled || !f || !f.sharedMesh) continue;
+                var g = new GameObject("Part") { layer = Layers.FirstPerson };
+                g.transform.SetPositionAndRotation(m.transform.position, m.transform.rotation);
+                g.transform.localScale = m.transform.lossyScale;
+                g.transform.SetParent(carried, true);
+                g.AddComponent<MeshFilter>().sharedMesh = f.sharedMesh;
+                var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = m.sharedMaterials; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            carryFrom = thing.position; carryTurn = thing.rotation; carryHeld = Quaternion.identity; sinceTake = 0f;
+        }
+        void LetItGo() { if (carried) Destroy(carried.gameObject); carried = null; }
+
         /// As long as she holds the button. Call it every frame.
-        public void KeepAway(Transform at)
+        public void KeepAway(Transform at, Touch how = Touch.Handle)
         {
             if (Time.time >= drawAt) Down();
-            drawAt = Time.time + 0.12f; reachFor = at; twoHands = true;
+            drawAt = Time.time + 0.12f; reachFor = at; busyHand = true; touch = how; work = null;
         }
+
+        public delegate void HandWork(PlayerArms arms, ref HandPose r, ref HandPose l);
+        HandWork work;
+        /// The same, but the thing itself says where both hands go.
+        public void Work(Transform at, HandWork how) { KeepAway(at); work = how; }
 
         void Down()
         {
@@ -395,10 +429,10 @@ namespace ProjectStealth
             if (afterStow != null)
             {
                 stowFor += dt;
-                if (low > 0.98f && (!reachFor || useHand > 0.86f) || stowFor > 0.9f)
+                if (low > 0.95f && (!reachFor || useHand > 0.96f) || stowFor > 0.7f)
                 {
                     var then = afterStow; afterStow = null;
-                    drawAt = Time.time + (reachFor ? 0.16f : 0.05f);
+                    drawAt = Time.time + (reachFor ? touch == Touch.Take ? 0.07f : 0.10f : 0.05f);
                     then();
                 }
             }
@@ -408,24 +442,46 @@ namespace ProjectStealth
         /// The empty hand goes to the door, the switch, the box, and does its work there.
         void UseHands(GunModel gun, Transform view, float dt, ref HandPose r, ref HandPose l)
         {
-            bool want = reachFor && Stowing && low > 0.55f;
-            useHand = Mathf.MoveTowards(useHand, want ? 1f : 0f, dt * 6.5f);
-            if (low > 0.97f && (Stowing || useHand > 0f)) gun.gameObject.SetActive(false);
-            if (useHand <= 0f) return;
-            if (reachFor) reachPoint = view.InverseTransformPoint(reachFor.position);
-            Vector3 to = Vector3.ClampMagnitude(new Vector3(Mathf.Clamp(reachPoint.x, -0.16f, 0.26f), Mathf.Clamp(reachPoint.y, -0.34f, 0.02f), Mathf.Max(0.30f, reachPoint.z)), twoHands ? 0.44f : 0.52f);
-            float work = twoHands ? Time.time * 7f : 0f;
-            for (int k = 0; k < (twoHands ? 2 : 1); k++)
+            bool want = reachFor && Stowing && low > 0.30f, out_ = want && afterStow != null || busyHand && want;
+            useHand = Mathf.MoveTowards(useHand, want ? 1f : 0f, dt * (busyHand ? 4.5f : want ? 8.5f : 5.2f));
+            closed = Mathf.MoveTowards(closed, busyHand && want && useHand < 0.80f || afterStow != null && useHand < 0.80f ? 0f : 1f, dt * 14f);
+            if (low > 0.93f && (Stowing || useHand > 0f)) gun.gameObject.SetActive(false);
+            if (useHand <= 0f) { if (carried) LetItGo(); return; }
+            if (reachFor && (want || busyHand)) reachPoint = view.InverseTransformPoint(reachFor.position);
+            bool gone = low > 0.93f;
+            if (work != null)
             {
-                float s = k == 0 ? 1f : -1f;
-                Vector3 p = to + new Vector3(twoHands ? 0.075f * s : 0.03f, 0.010f * Mathf.Sin(work + k * 2.1f), 0.012f * Mathf.Cos(work * 0.8f + k * 1.7f));
-                var h = twoHands ? Pose(0.55f + 0.10f * Mathf.Sin(work * 0.9f + k), 0.42f + 0.16f * Mathf.Sin(work + k), 0.5f) : Pose(0.40f, 0.14f, 0.35f);
-                h.forward = view.TransformDirection(new Vector3(-0.22f * s, 0.22f, 0.94f)).normalized;
-                h.palm = Vector3.ProjectOnPlane(view.TransformDirection(new Vector3(-0.45f * s, -0.85f, 0.1f)), h.forward).normalized;
-                h.wrist = view.TransformPoint(p) - h.forward * 0.15f;
-                if (k == 0) r = HandPose.Lerp(low > 0.97f ? arms.Away(true) : r, h, useHand); else l = HandPose.Lerp(low > 0.97f ? arms.Away(false) : l, h, useHand);
+                HandPose a = arms.Away(true), b = arms.Away(false);
+                work(arms, ref a, ref b);
+                r = HandPose.Lerp(gone ? arms.Away(true) : r, a, useHand); l = HandPose.Lerp(gone ? arms.Away(false) : l, b, useHand);
+                return;
             }
-            if (!twoHands && low > 0.97f) l = arms.Away(false);
+            // one quick move: out fast and a little round, soft at the end; the fingers open on the way and close on the thing
+            float e = out_ ? 1f - (1f - useHand) * (1f - useHand) * (1f - useHand) : Mathf.SmoothStep(0f, 1f, useHand);
+            bool take = touch == Touch.Take;
+            Vector3 goal = Vector3.ClampMagnitude(new Vector3(Mathf.Clamp(reachPoint.x, -0.14f, 0.24f), Mathf.Clamp(reachPoint.y, -0.36f, 0.03f), Mathf.Max(0.34f, reachPoint.z)), take ? 0.60f : 0.56f);
+            Vector3 start = out_ ? new Vector3(0.27f, -0.36f, 0.16f) : take ? new Vector3(0.14f, -0.50f, 0.20f) : new Vector3(0.26f, -0.46f, 0.12f);
+            Vector3 at = Vector3.Lerp(start, goal, e) + new Vector3(0.045f, take ? 0.055f : 0.020f, 0f) * Mathf.Sin(e * Mathf.PI);
+            Vector3 ahead = goal.normalized;
+            var hand = touch == Touch.Press ? Pose(0.82f, Mathf.Lerp(0.30f, 0.03f, e), 0.75f)
+                : take ? Pose(Mathf.Lerp(Mathf.Lerp(0.38f, 0.10f, e), 0.66f, closed), Mathf.Lerp(Mathf.Lerp(0.30f, 0.06f, e), 0.58f, closed), Mathf.Lerp(0.05f, 0.62f, closed))
+                : Pose(Mathf.Lerp(0.16f, 0.62f, closed), Mathf.Lerp(0.10f, 0.56f, closed), Mathf.Lerp(0.10f, 0.50f, closed));
+            Vector3 way = take ? Vector3.Slerp(new Vector3(-0.30f, 0.40f, 0.86f), ahead * 0.86f + new Vector3(-0.10f, -0.42f, 0.18f), e) : Vector3.Slerp(new Vector3(-0.25f, 0.45f, 0.85f), ahead + new Vector3(-0.16f, 0.12f, 0f), e);
+            Vector3 palm = take ? Vector3.Slerp(new Vector3(-0.86f, -0.45f, 0.1f), new Vector3(-0.34f, -0.90f, -0.22f), e) : touch == Touch.Press ? new Vector3(-0.35f, -0.92f, 0f) : new Vector3(-0.90f, -0.30f, 0.25f);
+            // busy for a while: two fingers and the thumb rub a little powder, or the thumb leans on the switch
+            if (busyHand && touch == Touch.Handle) { hand = Pose(0.52f, 0.40f + 0.05f * Mathf.Sin(Time.time * 7f), 0.60f); way = ahead + new Vector3(-0.12f, 0.05f, 0f); palm = new Vector3(-0.35f, -0.92f, 0.15f); at.y += 0.05f * e; }
+            hand.forward = view.TransformDirection(way).normalized;
+            hand.palm = Vector3.ProjectOnPlane(view.TransformDirection(palm), hand.forward).normalized;
+            hand.wrist = view.TransformPoint(at) - hand.forward * (touch == Touch.Press ? 0.17f : 0.115f) - hand.palm * (take ? 0.040f : 0.015f);
+            r = hand;
+            if (gone) l = arms.Away(false);
+            if (!carried) return;
+            // for a blink it still lies there, then it goes along in the closed hand
+            sinceTake += dt;
+            Quaternion turn = Quaternion.LookRotation(hand.forward, -hand.palm);
+            if (sinceTake <= dt) carryHeld = Quaternion.Inverse(turn) * carryTurn;
+            float k2 = Mathf.SmoothStep(0f, 1f, sinceTake / 0.07f);
+            carried.SetPositionAndRotation(Vector3.Lerp(carryFrom, hand.wrist + hand.forward * 0.105f + hand.palm * 0.045f, k2), turn * carryHeld);
         }
         Vector3 reachPoint;
 

@@ -9,7 +9,7 @@ namespace ProjectStealth
     /// The briefing at headquarters, before the first attempt. Space skips it.
     public class Cutscene : MonoBehaviour
     {
-        public enum Shot { Room, Chief, Screen, Agent, Her, Enter, Him, Hers, Phone, Both }
+        public enum Shot { Room, Chief, Screen, Agent, Her, Enter, Him, Hers, Wall, Both }
 
         [Serializable]
         public class Line
@@ -18,8 +18,7 @@ namespace ProjectStealth
             public string clip;
             public bool agent;           // you are speaking
             public bool friend;          // Kabir is speaking
-            public int hand;             // the phone: 0 not there, 1 he holds it out, 2 she reads it, 3 she has lowered it
-            public int live;             // what the phone shows: 0 nothing, 1 a camera, 2 a sentry gun
+            public int live;             // what the wall shows: 0 the map, 1 a camera, 2 a sentry gun
             public Shot shot;
             public string title;         // on the wall screen
             public Vector3 place;        // where the map looks
@@ -32,9 +31,7 @@ namespace ProjectStealth
         public GuardBody chief;
         public GuardBody aanya;
         public GuardBody kabir;          // he builds things that open other people's computers
-        public Transform phone;
-        public Renderer phoneGlass;
-        public Light kabirLight, phoneLight;
+        public Light kabirLight;
         public Transform wallScreen;     // a 4.4 x 2.4 m panel, its face toward -z
         public Line[] lines;
         public Sprite ring, dot;
@@ -81,9 +78,8 @@ namespace ProjectStealth
             second = false;
             if (chief) chief.gameObject.SetActive(true);
             if (kabir) kabir.gameObject.SetActive(false);
-            if (phone) phone.gameObject.SetActive(false);
-            if (kabirLight) kabirLight.enabled = phoneLight.enabled = false;
-            if (aanya) { herHome = aanya.transform.localPosition; herTurn = aanya.transform.localRotation; aanya.device = null; aanya.grip = 0; }
+            if (kabirLight) kabirLight.enabled = false;
+            if (aanya) { herHome = aanya.transform.localPosition; herTurn = aanya.transform.localRotation; }
         }
 
         void Build()
@@ -239,16 +235,12 @@ namespace ProjectStealth
                     Vector3 h = Place(kabir), a = Place(aanya), d = Vector3.ProjectOnPlane(a - h, Vector3.up).normalized, s1 = Vector3.Cross(Vector3.up, d);
                     from = h - d * Mathf.Lerp(0.62f, 0.52f, k) - s1 * 0.38f + Vector3.up * 0.02f; to = a - s1 * 0.09f - Vector3.up * 0.07f; fov = 32f; break;
                 }
-                case Shot.Phone:
-                {
-                    // over her shoulder, on the glass
-                    Vector3 a = Place(aanya), q = r.InverseTransformPoint(phone.position), d = (q - a).normalized, s1 = Vector3.Cross(Vector3.up, d).normalized;
-                    from = q - d * Mathf.Lerp(0.33f, 0.30f, k) + s1 * 0.045f + Vector3.up * 0.030f; to = q - s1 * 0.006f; fov = 40f; break;
-                }
+                case Shot.Wall: // between the two of them, at the screen
+                    from = Vector3.Lerp(new Vector3(-1.06f, 1.36f, -3.18f), new Vector3(-1.02f, 1.36f, -3.00f), k); to = new Vector3(-0.42f, 1.66f, 3.3f); fov = 40f; break;
                 case Shot.Both:
                 {
                     Vector3 h = Place(kabir), a = Place(aanya), mid = (h + a) * 0.5f;
-                    float near = l.hand == 1 ? 0.24f : 0.12f; from = mid + new Vector3(0.22f, 0.02f - near * 0.4f, -1.30f) * Mathf.Lerp(1.12f, 1f, k * 2f); to = mid - Vector3.up * near; fov = l.hand == 1 ? 46f : 42f; break;
+                    const float near = 0.12f; from = mid + new Vector3(0.22f, 0.02f - near * 0.4f, -1.30f) * Mathf.Lerp(1.12f, 1f, k * 2f); to = mid - Vector3.up * near; fov = 42f; break;
                 }
                 default: from = Vector3.Lerp(new Vector3(-3.55f, 2.05f, -2.95f), new Vector3(-2.3f, 1.72f, -2.5f), Mathf.SmoothStep(0f, 1f, (blend + (at < 0 ? 0f : 1.6f)) / 7f)); to = new Vector3(0.7f, 1.25f, 2.0f); fov = 54f; break;
             }
@@ -257,7 +249,6 @@ namespace ProjectStealth
             from += new Vector3(Mathf.PerlinNoise(s * 0.35f, 1f) - 0.5f, Mathf.PerlinNoise(2f, s * 0.4f) - 0.5f, 0f) * 0.028f;
             eye.transform.SetPositionAndRotation(r.TransformPoint(from), Quaternion.LookRotation(r.TransformPoint(to) - r.TransformPoint(from)));
             eye.fieldOfView = fov;
-            eye.nearClipPlane = l.shot == Shot.Phone ? 0.19f : 0.05f; // looks out of her eyes, past her nose and the peak of her cap
 
             // the map glides to whatever he talks about
             float ease = 1f - Mathf.Exp(-1.9f * Time.unscaledDeltaTime);
@@ -294,11 +285,11 @@ namespace ProjectStealth
         Camera lens;
         RenderTexture view;
         RawImage big;
-        Material look, glass;
+        Material look;
         int shows = -1;
         static readonly Vector3 Door = new Vector3(-4.75f, 0f, -1.92f), By = new Vector3(-1.62f, 0f, -1.88f);
 
-        /// He comes in, gives her the phone, and tells her what it can do.
+        /// He comes in and tells her what the phone in her pocket can do.
         void Meet()
         {
             if (at < 0 || at >= lines.Length || !kabir) return;
@@ -317,27 +308,21 @@ namespace ProjectStealth
             Vector3 was = kabir.transform.localPosition, now = l.shot == Shot.Enter && t < 0.3f ? Door : Vector3.MoveTowards(was, By, dt * Mathf.Min(1.5f, 0.35f + Vector3.Distance(was, By) * 1.6f));
             kabir.transform.localPosition = now;
             Vector3 way = Vector3.ProjectOnPlane((aanya ? aanya.transform.localPosition : Vector3.zero) - now, Vector3.up);
-            kabir.transform.localRotation = Quaternion.LookRotation(way);
+            // while he shows her something, both look at the wall
+            bool wall = l.live > 0;
+            Quaternion To(Vector3 at) => Quaternion.LookRotation(Vector3.ProjectOnPlane(new Vector3(-0.2f, 0f, 3.3f) - at, Vector3.up));
+            kabir.transform.localRotation = l.shot == Shot.Enter ? Quaternion.LookRotation(way) : Quaternion.RotateTowards(kabir.transform.localRotation, wall ? To(now) : Quaternion.LookRotation(way), dt * 190f);
             float pace = dt > 0f ? (now - was).magnitude / dt : 0f;
             kabir.speed = pace; kabir.velocity = kabir.transform.forward * pace;
             if (pace > 0.4f && Time.unscaledTime > stepAt) { stepAt = Time.unscaledTime + 0.52f; Sfx.Play2D(Sfx.Any("Step", 4), 0.25f, 0.1f); }
             // she turns round when she hears him
-            if (aanya) aanya.transform.localRotation = Quaternion.RotateTowards(aanya.transform.localRotation, Quaternion.LookRotation(-way), dt * (l.shot == Shot.Enter && t < 2.1f ? 0f : 170f));
+            if (aanya) aanya.transform.localRotation = Quaternion.RotateTowards(aanya.transform.localRotation, wall ? To(aanya.transform.localPosition) : Quaternion.LookRotation(-way), dt * (l.shot == Shot.Enter && t < 2.1f ? 0f : 170f));
 
-            int hand = l.hand;
-            if (hand == 1 && t < 1.6f) hand = 0; // first the words, then the present
-            phone.gameObject.SetActive(hand > 0);
-            kabir.device = hand == 1 ? phone : null; kabir.grip = hand == 1 ? 1 : 0;
-            if (aanya) { aanya.device = hand >= 2 ? phone : null; aanya.grip = hand >= 2 ? hand : 0; }
-            Live(l.live, l.shot == Shot.Phone);
-            if (lampPower <= 0f) lampPower = kabirLight.intensity;
-            kabirLight.intensity = lampPower * (l.shot == Shot.Phone ? 0.3f : 1f);
-            phoneLight.enabled = hand > 0 && l.live > 0;
-            if (phoneLight.enabled) phoneLight.transform.position = phone.position + phone.forward * 0.26f;
+            Live(l.live);
         }
 
-        /// A real picture from the base, on the phone and on the wall.
-        void Live(int what, bool close)
+        /// A real picture from the base, on the wall.
+        void Live(int what)
         {
             if (!lens)
             {
@@ -347,11 +332,6 @@ namespace ProjectStealth
                 lens.targetTexture = view; lens.nearClipPlane = 0.06f; lens.farClipPlane = 400f; lens.depth = -7; lens.enabled = false;
                 lens.cullingMask = eye.cullingMask;
                 var e = lens.GetUniversalAdditionalCameraData(); e.renderPostProcessing = false;
-                glass = new Material(phoneGlass.sharedMaterial); glass.SetTexture("_BaseMap", null); glass.SetColor("_BaseColor", Color.black); glass.EnableKeyword("_EMISSION");
-                phoneGlass.sharedMaterial = glass;
-                var f = phoneGlass.GetComponent<MeshFilter>(); var m = Instantiate(f.sharedMesh); var uv = m.uv;
-                for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2(uv[i].y, 1f - uv[i].x); // she holds it sideways
-                m.uv = uv; f.sharedMesh = m;
                 big = new GameObject("Live", typeof(RectTransform)).AddComponent<RawImage>();
                 big.transform.SetParent(mapFrame, false); big.transform.SetSiblingIndex(title.transform.GetSiblingIndex() - 1); big.raycastTarget = false; big.texture = view;
                 Stretch(big, 0f, 0f, 1f, 0.85f);
@@ -362,10 +342,7 @@ namespace ProjectStealth
             if (what != shows) { shows = what; glitch = 1f; }
             glitch = Mathf.MoveTowards(glitch, 0f, Time.unscaledDeltaTime * 2.2f);
             big.enabled = on;
-            if (look) { look.SetFloat("_Glitch", glitch * glitch); look.SetFloat("_Gain", gain); }
-            // before that: her own reflection in black glass, and one green light
-            glass.SetTexture("_EmissionMap", on ? view : null);
-            glass.SetColor("_EmissionColor", on ? new Color(0.86f, 1f, 0.94f) * (0.85f * gain * (1f - 0.7f * glitch)) : new Color(0.01f, 0.05f, 0.035f));
+            if (look) { var m = big.materialForRendering; m.SetFloat("_Glitch", glitch * glitch); m.SetFloat("_Gain", gain); } // inside a mask the picture has a copy of its own
             lens.enabled = on && Time.frameCount % 2 == 0;
             if (!on) return;
             float sway = Mathf.Sin(t * 0.55f);
@@ -381,7 +358,7 @@ namespace ProjectStealth
                 lens.transform.SetPositionAndRotation(g.eye.position, g.transform.rotation * Quaternion.Euler(2f, sway * 30f, 0f)); lens.fieldOfView = 52f;
             }
         }
-        float glitch, lampPower;
+        float glitch;
 
         /// Everything as it was, for the next time.
         void Apart()
@@ -391,9 +368,8 @@ namespace ProjectStealth
             foreach (var c in SecurityCamera.All) c.Release();
             if (lens) lens.enabled = false;
             if (big) big.enabled = false;
-            if (kabir) { kabir.device = null; kabir.grip = 0; kabir.gameObject.SetActive(false); }
-            if (aanya) { aanya.attentive = false; aanya.device = null; aanya.grip = 0; aanya.transform.localPosition = herHome; aanya.transform.localRotation = herTurn; }
-            if (phone) phone.gameObject.SetActive(false);
+            if (kabir) { kabir.gameObject.SetActive(false); }
+            if (aanya) { aanya.attentive = false; aanya.transform.localPosition = herHome; aanya.transform.localRotation = herTurn; }
             place.text = "<b>TEAM HEADQUARTERS</b>\n<size=20><color=#9fb0a6>Six hours before launch</color></size>";
         }
 
@@ -415,7 +391,7 @@ namespace ProjectStealth
                 bool he = at >= 0 && at < lines.Length && lines[at].friend && voice.isPlaying && voice.time > 0f; float l3 = 0f;
                 if (he) { voice.GetOutputData(wave, 0); foreach (float x in wave) l3 += x * x; l3 = Mathf.Sqrt(l3 / wave.Length); }
                 kabir.talk = Mathf.Lerp(kabir.talk, Mathf.Clamp01(l3 * 5.5f), 1f - Mathf.Exp(-22f * Time.unscaledDeltaTime));
-                kabir.act = he && kabir.speed < 0.2f && kabir.grip == 0 ? at % 2 == 0 ? GuardBody.Talk : GuardBody.Talk2 : kabir.speed < 0.2f ? GuardBody.Listen : -1;
+                kabir.act = he && kabir.speed < 0.2f ? at % 2 == 0 ? GuardBody.Talk : GuardBody.Talk2 : kabir.speed < 0.2f ? GuardBody.Listen : -1;
             }
             chief.act = !his ? GuardBody.Listen : at % 2 == 0 ? GuardBody.Talk : GuardBody.Talk2;
         }

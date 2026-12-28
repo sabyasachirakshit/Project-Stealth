@@ -214,7 +214,7 @@ namespace ProjectStealth.EditorTools
 
             Transform use = Group("Use point", new Vector3(0f, 0.78f, -D / 2 - 0.12f), t);
             var box = use.gameObject.AddComponent<SafeBox>();
-            box.door = door; box.dial = dial; box.key = key; box.prompt = "Crack the safe"; box.holdTime = 4f;
+            box.door = door; box.dial = dial; box.key = key; box.prompt = "Crack the safe"; box.holdTime = 0f;
             box.glow = Lamp("Safe light", s, new Vector3(0f, 0.86f, -0.12f), Vector3.zero, new Color(1f, 0.82f, 0.55f), 0.7f, 1.6f, 0f); box.glow.enabled = false;
             markers[ObjectiveId.Key] = use;
         }

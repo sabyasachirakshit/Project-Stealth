@@ -13,9 +13,10 @@ namespace ProjectStealth
         public int weapon;
         public Transform lid;
 
-        float readyAt, open;
+        float readyAt, open, look, falling;
+        const float Gap = 0.07f;
 
-        void Awake() { readyAt = open = 0f; }
+        void Awake() { readyAt = open = falling = 0f; look = Random.value * 0.3f; }
 
         public override bool Available
         {
@@ -28,9 +29,27 @@ namespace ProjectStealth
 
         void Update()
         {
-            if (!lid) return;
+            if (!lid) { if (kind != Kind.SupplyBox) Rest(); return; }
             open = Mathf.MoveTowards(open, Time.time < readyAt ? 1f : 0f, Time.deltaTime * 2f);
             lid.localRotation = Quaternion.Euler(105f * Mathf.SmoothStep(0f, 1f, open), 0f, 0f);
+        }
+
+        /// The table it lay on is gone, or was pushed away: it falls down to whatever is below.
+        void Rest()
+        {
+            if (falling <= 0f && Time.time < look) return;
+            look = Time.time + 0.4f;
+            var p = PlayerController.Instance;
+            if (falling <= 0f && p && (p.transform.position - transform.position).sqrMagnitude > 35f * 35f) return;
+            if (!Surface.Ray(transform.position + Vector3.up * 0.12f, Vector3.down, 30f, out Vector3 hit, out _, out _)) return;
+            float drop = transform.position.y - hit.y;
+            if (falling <= 0f && drop < Gap) return;
+            falling += Time.deltaTime * 9.81f;
+            float step = falling * Time.deltaTime;
+            if (step < drop) { transform.position += Vector3.down * step; return; }
+            transform.position = hit + Vector3.up * 0.005f;
+            if (falling > 1f) { Sfx.Play("Casing", transform.position, 0.6f, 16f, 0.2f); Noise.Emit(transform.position, 4f); }
+            falling = 0f;
         }
 
         public override void Use(PlayerController player)

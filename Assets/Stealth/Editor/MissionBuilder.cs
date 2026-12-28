@@ -116,6 +116,7 @@ namespace ProjectStealth.EditorTools
                 Step("Player", 0.88f, Player);
                 Step("Room reflections", 0.885f, Reflections);
                 Step("Light layers", 0.89f, LightLayers);
+                Step("Supplies on their tables", 0.8905f, SettleSupplies);
                 Step("Small things", 0.891f, HideSmallThings);
                 Step("Things that break", 0.8915f, Breakables);
                 Step("Lamp shadows", 0.892f, () => new GameObject("Lamp shadows").AddComponent<LampShadows>().lamps = Object.FindObjectsByType<Light>().Where(l => l.type != LightType.Directional && l.shadows != LightShadows.None).ToArray());
@@ -1259,34 +1260,6 @@ namespace ProjectStealth.EditorTools
 
         static readonly Dictionary<ObjectiveId, Transform> markers = new Dictionary<ObjectiveId, Transform>();
 
-        static void Terminal(Transform b, Vector3 pos, float yaw, string prompt, float hold, ObjectiveId id, string screen)
-        {
-            Transform t = AssetFactory.Spawn("Desk", b, pos, yaw, Solid.Box, false, new Dictionary<string, string> { { "Screen", screen } });
-            t.name = "Terminal: " + id;
-            Transform use = Group("Use point", new Vector3(0f, 1.05f, -0.15f), t);
-            var o = use.gameObject.AddComponent<ObjectiveInteractable>();
-            o.objective = id;
-            o.prompt = prompt;
-            o.holdTime = hold;
-            o.screen = t.Find("Screen").GetComponent<Renderer>();
-            o.doneMaterial = AssetFactory.Get("ScreenGreen");
-            markers[id] = use;
-        }
-
-        static void Console(Transform b, Vector3 pos, float yaw, ConsoleInteractable.Kind kind, string prompt, string screen)
-        {
-            Transform t = AssetFactory.Spawn("Desk", b, pos, yaw, Solid.Box, false, new Dictionary<string, string> { { "Screen", screen } });
-            t.name = "Computer: " + kind;
-            Transform use = Group("Use point", new Vector3(0f, 1.05f, -0.15f), t);
-            var c = use.gameObject.AddComponent<ConsoleInteractable>();
-            c.kind = kind;
-            c.prompt = prompt;
-            c.holdTime = 2.5f;
-            c.screen = t.Find("Screen").GetComponent<Renderer>();
-            c.doneMaterial = AssetFactory.Get("ScreenGreen");
-            Lamp("Screen glow", t, new Vector3(0.05f, 1.15f, -0.35f), Vector3.zero, screen == "ScreenRed" ? new Color(1f, 0.35f, 0.3f) : new Color(0.45f, 0.75f, 1f), 0.9f, 2.6f, 0f);
-        }
-
         /// The computer behind the cameras, with your phone and cable waiting to be used on it.
         static Transform Cctv(Transform b, Vector3 pos, float yaw, bool alarmToo)
         {
@@ -1346,6 +1319,30 @@ namespace ProjectStealth.EditorTools
                 c.center = new Vector3(0f, 0.33f, 0f);
                 c.size = new Vector3(1.2f, 0.66f, 0.66f);
             }
+        }
+
+        /// Nothing hangs in the air: what has no table or shelf right under it is put on the nearest one.
+        static void SettleSupplies()
+        {
+            Physics.SyncTransforms();
+            int moved = 0, bad = 0;
+            foreach (var s in Object.FindObjectsByType<SupplyPickup>())
+            {
+                if (s.kind == SupplyPickup.Kind.SupplyBox) continue;
+                Vector3 at = s.transform.position;
+                bool Under(Vector3 q, out Vector3 h) => Surface.Ray(q + Vector3.up * 0.20f, Vector3.down, 0.50f, out h, out Vector3 up, out _) && up.y > 0.9f; // the real shape, not the box around it
+                bool Firm(Vector3 q, out Vector3 h) => Under(q, out h) && Under(q + new Vector3(0.10f, 0f, 0.07f), out var a) && Under(q - new Vector3(0.10f, 0f, 0.07f), out var b) && Mathf.Abs(a.y - h.y) < 0.03f && Mathf.Abs(b.y - h.y) < 0.03f;
+                if (!(s.kind == SupplyPickup.Kind.Weapon ? Under(at, out Vector3 hit) : Firm(at, out hit)))
+                {
+                    float best = 9f; Vector3 to = at;
+                    for (float r = 0.08f; r < 2.2f; r += 0.08f) for (int k = 0; k < 24; k++) { Vector3 q = at + Quaternion.Euler(0f, k * 15f, 0f) * Vector3.forward * r; if (r < best && Firm(q, out var h) && h.y > 0.3f) { best = r; to = h; } }
+                    if (best > 8f) { bad++; report.AppendLine("SUPPLY WITHOUT A PLACE: " + s.name + " " + s.prompt + " " + at.ToString("0.00")); Surface.Ray(at + Vector3.up * 0.1f, Vector3.down, 9f, out to, out _, out _); }
+                    else report.AppendLine("supply was in the air, moved " + best.ToString("0.00") + " m: " + s.prompt + " " + at.ToString("0.00") + " -> " + to.ToString("0.00"));
+                    s.transform.position = to; moved++;
+                }
+                else if (Mathf.Abs(hit.y - at.y) > 0.012f && s.kind != SupplyPickup.Kind.Weapon) { s.transform.position = new Vector3(at.x, hit.y, at.z); moved++; }
+            }
+            report.AppendLine("supplies put down: " + moved + ", without a place: " + bad);
         }
 
         static void Med(float x, float y, float z, int n = 1) => Supply(new Vector3(x, y, z), SupplyPickup.Kind.Injection, n, n > 1 ? "Take " + n + " injections" : "Take injection");
@@ -1459,7 +1456,7 @@ namespace ProjectStealth.EditorTools
             Transform com = Building("Communications", new Vector3(64f, 0f, 18f), 11f, 9f, 3.2f, "Concrete", "Tiles", "MetalRoof",
                 south: new[] { Door(-2.5f), Window(2.5f) }, west: new[] { Window(0f) }, north: new[] { Window(2f) });
             for (int i = 1; i < 3; i++) P("Desk", com, 5f, 0f, -2.6f + i * 2.4f, 90f);
-            Console(com, new Vector3(5f, 0f, -2.6f), 90f, ConsoleInteractable.Kind.Alarm, "Switch off the alarm", "ScreenRed");
+            var siren = Cctv(com, new Vector3(5f, 0f, -2.6f), 90f, false).GetComponent<CctvComputer>(); siren.job = HackJob.Alarm; siren.desk.name = "Alarm computer";
             ChairAt(com, new Vector3(4f, 0f, -0.2f), 90f, true);
             CeilingLamp(com, 0f, 3.2f, 0f, 9f);
             Med(67.4f, 0.84f, 20.6f);
@@ -1554,8 +1551,8 @@ namespace ProjectStealth.EditorTools
                 west: new[] { Door(-2f, 1.8f), Window(3.5f) }, south: new[] { Window(-4f, 2.2f), Window(4f, 2.2f) }, north: new[] { Window(0f, 2.2f) }, east: new[] { Window(-3f) });
             foreach (float x in new[] { -3.4f, 1.6f }) foreach (float z in new[] { -2.6f, 2.4f }) P("Table", lab, x, 0f, z);
             for (int i = 0; i < 3; i++) P("ServerRack", lab, 3.4f + i * 1.1f, 0f, 6.1f);
-            Console(lab, new Vector3(8.1f, 0f, 1f), 90f, ConsoleInteractable.Kind.Tracker, "Copy guard positions", "Screen");
-            ChairAt(lab, new Vector3(7.1f, 0f, 1f), 90f); P("Locker", lab, -8.4f, 0f, 5f, -90f); P("Shelf", lab, -3f, 0f, 6.3f);
+            var radios = Cctv(lab, new Vector3(8.1f, 0f, 1f), 90f, false).GetComponent<CctvComputer>(); radios.job = HackJob.Tracker; radios.desk.name = "Guard tracker computer";
+            ChairAt(lab, new Vector3(7.0f, 0f, 2.35f), 60f); P("Locker", lab, -8.4f, 0f, 5f, -90f); P("Shelf", lab, -3f, 0f, 6.3f);
             CeilingLamp(lab, -4f, 3.5f, 0f, 11f); CeilingLamp(lab, 5f, 3.5f, 0f, 11f);
             Med(111.8f, 0.83f, 100.4f, 2);
 
@@ -2664,7 +2661,7 @@ namespace ProjectStealth.EditorTools
                 foreach (var s in Object.FindAnyObjectByType<AlarmSystem>().spawnPoints) Reach(s.position, Vector3.zero, "reinforcement spawn");
                 foreach (var b in towers) Reach(b.bottom.position, Vector3.zero, "tower ladder");
                 foreach (var b in Object.FindObjectsByType<AlarmButton>()) Reach(b.stand.position, Vector3.zero, "alarm tower");
-                foreach (var c in Object.FindObjectsByType<ConsoleInteractable>()) Reach(c.transform.position - c.transform.forward * 0.9f - Vector3.up, Vector3.zero, "computer " + c.kind);
+                foreach (var c in Object.FindObjectsByType<CctvComputer>()) Reach(c.transform.position - c.transform.forward * 0.9f - Vector3.up, Vector3.zero, "computer " + c.job);
                 foreach (var s in Object.FindObjectsByType<SupplyPickup>()) if (!NavMesh.SamplePosition(new Vector3(s.transform.position.x, s.transform.position.y < -3f ? Deep : 0f, s.transform.position.z), out _, 3f, NavMesh.AllAreas)) report.AppendLine("WARN supply out of reach at " + s.transform.position);
                 report.AppendLine("paths ok: " + ok + "   guards: " + placed.Count);
                 report.AppendLine("player start clear: " + !Physics.CheckCapsule(spawn + Vector3.up * 0.55f, spawn + Vector3.up * 1.4f, 0.32f, Layers.Solid));

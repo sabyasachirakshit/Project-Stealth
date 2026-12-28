@@ -610,14 +610,33 @@ LIVE: THE CAMERAS	: 
 LIVE: THE SENTRY GUNS	:  
 Aanya, wait. You were really going to leave without saying goodbye?	,        ?
 Kabir. You know I hate goodbyes.	   ,       
-Then take this instead. I built it for you. It looks like a phone, but it is a key to their whole network.	        ,      
-Every camera in that base reports to one computer, in the security hut. Plug the phone in there once, and it leaves a back door behind.	             ,       
+Every camera in that base reports to one computer, in the security hut. Plug the phone in there once, and it leaves a back door behind.	             ,       
 From then on, the cameras work for you. They stop seeing you, and you see everything they see. Live, from anywhere on the base.	           ,        ,    
-The sentry guns are the same. Break into the fire control computer, and they take their orders from you. Let them hunt on their own, or aim and fire them yourself.	        ,           ,       
-So use it. Look around a corner before you walk around it. Mark every guard. And let their own guns make the noise, while you are somewhere else.	                  ,       
+The sentry guns are the same. Break into the fire control computer, and they take their orders from you. Let them hunt on their own, or aim and fire them yourself.	        ,           ,       
+So use it. Look around a corner before you walk around it. Mark every guard. And let their own guns make the noise, while you are somewhere else.	                  ,       
 And if they smash the computer?	     ?
-Too late. The back door sits in the cameras and the guns themselves. Once you are in, nobody can throw you out.	                   
-Other men bring flowers.	   
-Flowers don't open doors. Come back to me, Aanya.	        , 
+Too late. The back door sits in the cameras and the guns themselves. Once you are in, nobody can throw you out.	                   
+Other men bring flowers.	   
+Flowers don't open doors. Come back to me, Aanya.	        , 
 I always do.	  
 Phone: change between cameras and sentry guns	:      
+Then listen. The phone in your pocket is not just a phone any more. I rebuilt it for you. It is a key to their whole network.	                     
+Grenade! Blow that gun up!	!    !
+I'm burning! Help me!	  ! !
+Hack the alarm: silence the siren and the towers	  :    
+Hack the guard tracker: see where everybody is	   :   
+Interrupted. Try the safe again	      
+three lines decide whether the siren screams	       
+Tell the alarm to sleep	  
+The alarm asks itself: am I READY?	   :   ?
+Keep the siren silent	  
+When somebody presses the button, the SIREN starts.	    
+Switch the alarm towers off	   
+Every TOWER still has power.	    
+every guard carries a radio that tells where he is	      
+Give yourself access	  
+Only officers have ACCESS.	   
+Make the places readable	   
+The program HIDES the place before it gives it out.	     
+Send the places to your map	   
+The places go to a MAP in this laboratory.	     

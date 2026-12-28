@@ -917,13 +917,7 @@ namespace ProjectStealth
                 log.AppendLine("supply " + s.name + " (" + s.prompt + "): reserve " + kind + " -> " + guns.Current.reserve + ", health " + hp + " -> " + p.Health);
             }
 
-            foreach (var c in FindObjectsByType<ConsoleInteractable>())
-            {
-                if (!c.Available) continue;
-                yield return Reach(c);
-                log.AppendLine("computer " + c.kind + ": works " + !c.Available + "   alarm dead " + AlarmSystem.Instance.Offline + ", cameras off " + AlarmSystem.Instance.CamerasOff + ", lamps lit " + StealthLight.All.Count(l => l.source && l.source.enabled));
-                yield return Shot("m_pc_" + c.kind);
-            }
+            foreach (var job in new[] { HackJob.Tracker, HackJob.Alarm }) { yield return Hack(job, null); yield return W(3f); yield return OffPc(); log.AppendLine("computer " + job + ": works " + !FindObjectsByType<CctvComputer>().First(c => c.desk && c.job == job).Available + "   alarm dead " + AlarmSystem.Instance.Offline + ", guards marked " + GuardAI.All.Count(g => g.Tagged)); }
             yield return Hack();
             foreach (var id in new[] { ObjectiveId.Intel, ObjectiveId.Charge })
             {

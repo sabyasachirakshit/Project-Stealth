@@ -138,7 +138,7 @@ namespace ProjectStealth
             sinceShot = 9f;
             reload = bolt = inspect = throwing = whistle = inject = fitting = heldR = -1f;
             cooking = uncook = false; wallNow = 0f; armF = -1f;
-            afterStow = null; reachFor = null; stowFor = useHand = 0f; drawAt = -1f; twoHands = reloadLater = false;
+            afterStow = null; reachFor = null; stowFor = useHand = closed = 0f; shellTilt = shellHand = 0f; pumpAfter = false; drawAt = -1f; busyHand = reloadLater = false; LetItGo();
             lowered = Aiming = Scoped = rack = wasEmpty = dropped = HitWasHead = false;
             ScopeZoom = 4f;
             sway = Vector2.zero;
@@ -232,8 +232,8 @@ namespace ProjectStealth
                 }
 
                 bool trigger = Current.automatic ? mouse.leftButton.isPressed : mouse.leftButton.wasPressedThisFrame;
-                if (trigger && Reloading && Current.reloadStyle == ReloadStyle.Shells && Current.magazine > 0) reload = -1f;
-                if (trigger && cooldown <= 0f && !Reloading && bolt < 0f && !run) Fire();
+                if (trigger && Reloading && Current.reloadStyle == ReloadStyle.Shells && Current.magazine > 0) { reload = -1f; if (wasEmpty) pumpAfter = true; }
+                if (trigger && cooldown <= 0f && !Reloading && bolt < 0f && !pumpAfter && !run) Fire();
             }
             else heldR = -1f;
 
@@ -262,6 +262,7 @@ namespace ProjectStealth
             if (i < 0 || i >= weapons.Length || !weapons[i].owned || i == index || switching > 0f) return;
             CancelReload();
             inspect = bolt = heldR = -1f;
+            pumpAfter = false;
             next = i;
             switching = 1f;
             Sfx.Play2D("Draw", 0.5f);
@@ -287,7 +288,7 @@ namespace ProjectStealth
         public void StartReload()
         {
             Weapon w = Current;
-            if (Reloading || bolt >= 0f || switching > 0f || w.reserve <= 0 || w.magazine >= w.magazineSize) return;
+            if (Reloading || bolt >= 0f || pumpAfter || switching > 0f || w.reserve <= 0 || w.magazine >= w.magazineSize) return;
             wasEmpty = w.magazine == 0;
             inspect = -1f;
             reload = 0f;
@@ -328,7 +329,7 @@ namespace ProjectStealth
                 else
                 {
                     reload = -1f;
-                    if (wasEmpty) StartBolt();
+                    if (wasEmpty) pumpAfter = true; // when her hand is back on the pump
                 }
                 return;
             }
@@ -927,7 +928,7 @@ namespace ProjectStealth
                 recoilSpeed += (-w.settle * w.settle * recoilNow - 1.35f * w.settle * recoilSpeed) * h;
                 recoilNow += recoilSpeed * h;
             }
-            low = Mathf.MoveTowards(low, lowered ? 1f : 0f, dt * (Stowing ? 4.6f : 3.4f));
+            low = Mathf.MoveTowards(low, lowered ? 1f : 0f, dt * (Stowing ? 7.5f : useHand > 0f ? 5.5f : 4.2f));
             sway = Vector2.Lerp(sway, Vector2.ClampMagnitude(player.LookDelta, 4f), dt * 9f);
             float a = Mathf.SmoothStep(0f, 1f, aim);
             float steady = (1f - a * 0.98f) * Mathf.Lerp(1f, 0.3f, Rested); // sights stay on the bullet line while you aim
@@ -1038,15 +1039,20 @@ namespace ProjectStealth
                 slideBack = Bell(t, 0.862f, 0.885f, 0.893f, 0.905f);
                 if (gun.belt) gun.belt.gameObject.SetActive(t < 0.245f || t > 0.66f);
             }
-            else if (Reloading)
+            // Shells: she tips the shotgun over for the first one, and after the last one it swings back into her hands.
+            bool shells = w.reloadStyle == ReloadStyle.Shells, loading = shells && Reloading;
+            if (!shells) shellTilt = shellHand = 0f;
+            float hurry = Aiming || sinceShot < 0.4f || switching > 0f ? 2.2f : 1f;
+            shellTilt = Mathf.MoveTowards(shellTilt, loading ? 1f : 0f, dt * (loading ? 4f : 2.5f * hurry));
+            shellHand = Mathf.MoveTowards(shellHand, loading ? 1f : 0f, dt * (loading ? 5.5f : 3.1f * hurry));
+            if (shellTilt > 0f)
             {
-                float t = reload;
-                shellTilt = Mathf.MoveTowards(shellTilt, 1f, dt * 4f);
-                pos = Vector3.Lerp(pos, Vector3.Lerp(new Vector3(0.10f, -0.07f, 0.31f), new Vector3(0.055f, -0.085f, 0.30f), a), Mathf.SmoothStep(0f, 1f, shellTilt)) + Vector3.up * (0.008f * Bell(t, 0.55f, 0.62f, 0.64f, 0.75f));
-                rot += new Vector3(-19f, -13f, -52f) * (Mathf.SmoothStep(0f, 1f, shellTilt) * Mathf.Lerp(1f, 0.62f, a));
+                float k = Mathf.SmoothStep(0f, 1f, shellTilt);
+                pos = Vector3.Lerp(pos, Vector3.Lerp(new Vector3(0.10f, -0.07f, 0.31f), new Vector3(0.055f, -0.085f, 0.30f), a), k);
+                if (loading) pos += Vector3.up * (0.008f * Bell(reload, 0.55f, 0.62f, 0.64f, 0.75f));
+                rot += new Vector3(-19f, -13f, -52f) * (k * Mathf.Lerp(1f, 0.62f, a));
             }
-
-            if (!Reloading || w.reloadStyle != ReloadStyle.Shells) shellTilt = 0f;
+            if (pumpAfter && !Reloading && shellHand <= 0.02f) { pumpAfter = false; if (shells && w.magazine > 0) StartBolt(); }
 
             // Bolt or pump
             float boltHand = 0f, boltTurn = 0f, boltPull = 0f;
@@ -1156,7 +1162,15 @@ namespace ProjectStealth
                 shell.SetPositionAndRotation(gun.transform.TransformPoint(at), gun.transform.rotation * tip);
                 HandPose s = Pose(0.62f, 0.38f, Mathf.Lerp(0.55f, 0.20f, push));
                 gun.LeftHandOnShell(gun.transform.TransformPoint(at + new Vector3(-0.006f, -0.010f, -0.030f)), out s.wrist, out s.forward, out s.palm);
-                l = HandPose.Lerp(arms.Away(false), s, Bell(reload, 0.06f, 0.36f, 0.74f, 1f));
+                l = HandPose.Lerp(l, HandPose.Lerp(arms.Away(false), s, Bell(reload, 0.06f, 0.36f, 0.74f, 1f)), Mathf.SmoothStep(0f, 1f, shellHand));
+            }
+            else if (shellHand > 0f)
+            {
+                // the empty hand comes up from the pouch, opens, and takes the fore-end again
+                float k = Mathf.SmoothStep(0f, 1f, shellHand);
+                var grip = l; grip.curl = Mathf.Lerp(l.curl, 0.15f, Bell(shellHand, 0f, 0.25f, 0.6f, 1f)); grip.index = Mathf.Lerp(l.index, 0.12f, Bell(shellHand, 0f, 0.25f, 0.6f, 1f));
+                l = HandPose.Lerp(grip, arms.Away(false), k);
+                l.wrist += view.TransformDirection(new Vector3(-0.045f, -0.015f, 0.02f)) * Mathf.Sin(k * Mathf.PI); // round the gun, not through it
             }
             if (shell.gameObject.activeSelf && (!Reloading || w.reloadStyle != ReloadStyle.Shells)) shell.gameObject.SetActive(false);
             if (Reloading && w.reloadStyle == ReloadStyle.Belt) l = BeltHand(gun, l, magMove);
@@ -1193,7 +1207,8 @@ namespace ProjectStealth
             arms.Apply(r, l);
         }
 
-        float sprintBlend, shellTilt;
+        float sprintBlend, shellTilt, shellHand;
+        bool pumpAfter;
 
         /// How the gun is turned when nothing disturbs it. The laser is zeroed on this.
         public Quaternion RestTurn => Quaternion.Euler(0f, Mathf.Lerp(-2.5f, 0f, Mathf.SmoothStep(0f, 1f, aim)), 0f);

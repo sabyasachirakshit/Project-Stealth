@@ -318,7 +318,7 @@ namespace ProjectStealth.EditorTools
             P("Table", 42.2f, 4.6f); Box("Missile plans", new Vector3(42.2f, 0.815f, 4.6f), new Vector3(1.15f, 0.006f, 0.66f), "PaintBlue", root, false);
             for (int i = 0; i < 9; i++) Box("Drawing", new Vector3(41.8f + i % 3 * 0.38f, 0.82f, 4.42f + i / 3 * 0.17f), new Vector3(i % 2 == 0 ? 0.26f : 0.10f, 0.002f, 0.012f), "PaintWhite", root, false, 0, i * 23f);
             var plans = Group("Photograph the missile plans", new Vector3(42.2f, 0.9f, 4.6f), root);
-            var pt = plans.gameObject.AddComponent<BunkerTask>(); pt.objective = ObjectiveId.Plans; pt.prompt = "Photograph the missile plans"; pt.holdTime = 0.35f; plansMarker = plans;
+            var pt = plans.gameObject.AddComponent<BunkerTask>(); pt.objective = ObjectiveId.Plans; pt.prompt = "Photograph the missile plans"; pt.holdTime = 0f; plansMarker = plans;
             pt.flash = Lamp("Camera flash", plans, new Vector3(0f, 0.7f, -0.3f), Vector3.zero, new Color(0.9f, 0.95f, 1f), 9f, 6f, 0f); pt.flash.enabled = false;
             // ---- showers
             Box("Shower floor", new Vector3(3.7f, 0.008f, -5.35f), new Vector3(10.4f, 0.012f, 7.7f), "TilesWhite", root, false); Box("Wall tiles", new Vector3(3.7f, 1.15f, -Out + 0.16f), new Vector3(10.4f, 2.3f, 0.02f), "TilesWhite", root, false); Box("Wall tiles", new Vector3(8.84f, 1.15f, -5.35f), new Vector3(0.02f, 2.3f, 7.7f), "TilesWhite", root, false);
@@ -411,8 +411,8 @@ namespace ProjectStealth.EditorTools
             cs.eye = cam; cs.chief = body; cs.wallScreen = screen; cs.ring = AssetFactory.Sprite("Ring"); cs.dot = AssetFactory.Sprite("Circle");
             Vector3 M(ObjectiveId id) => markers[id].position;
             Cutscene.Line Say(string clip, Cutscene.Shot shot, string text, string title, float metres = 420f, Vector3? at = null, params Vector3[] marks) => new Cutscene.Line { clip = clip, shot = shot, text = text, title = title, metres = metres, place = at ?? Vector3.zero, marks = marks.Length > 0 ? marks : at.HasValue ? new[] { at.Value } : Array.Empty<Vector3>() };
-            Cutscene.Line Him(string clip, Cutscene.Shot shot, string text, int hand, int live, float after = 0f) => new Cutscene.Line { clip = clip, shot = shot, text = text, friend = true, hand = hand, live = live, after = after, title = live == 1 ? "LIVE: THE CAMERAS" : live == 2 ? "LIVE: THE SENTRY GUNS" : "OPERATION COLD WIRE", metres = 420f };
-            Cutscene.Line Hers(string clip, string text, int hand, float after = 0f) => new Cutscene.Line { clip = clip, shot = Cutscene.Shot.Hers, text = text, agent = true, hand = hand, after = after, title = "OPERATION COLD WIRE", metres = 420f };
+            Cutscene.Line Him(string clip, Cutscene.Shot shot, string text, int live, float after = 0f) => new Cutscene.Line { clip = clip, shot = shot, text = text, friend = true, live = live, after = after, title = live == 1 ? "LIVE: THE CAMERAS" : live == 2 ? "LIVE: THE SENTRY GUNS" : "OPERATION COLD WIRE", metres = 420f };
+            Cutscene.Line Hers(string clip, string text, float after = 0f) => new Cutscene.Line { clip = clip, shot = Cutscene.Shot.Hers, text = text, agent = true, after = after, title = "OPERATION COLD WIRE", metres = 420f };
             cs.lines = new[]
             {
                 Say("Brief01", Cutscene.Shot.Room, "Come in, Aanya. Close the door. We don't have much time.", "OPERATION COLD WIRE"),
@@ -430,18 +430,18 @@ namespace ProjectStealth.EditorTools
                 Say("Brief08", Cutscene.Shot.Agent, "When it is done, go east, into the jungle. A helicopter will pick you up there. Take good care of it. It is your only way out.", "WAY OUT", 240f, M(ObjectiveId.Extract)),
                 Say("Brief09", Cutscene.Shot.Her, "Understood. They won't even hear me breathe.", "OPERATION COLD WIRE"),
                 Say("Brief10", Cutscene.Shot.Chief, "Good luck, Ghost.", "OPERATION COLD WIRE"),
-                Him("Kabir01", Cutscene.Shot.Enter, "Aanya, wait. You were really going to leave without saying goodbye?", 0, 0),
-                Hers("Kabir02", "Kabir. You know I hate goodbyes.", 0),
-                Him("Kabir03", Cutscene.Shot.Both, "Then take this instead. I built it for you. It looks like a phone, but it is a key to their whole network.", 1, 0, 0.7f),
+                Him("Kabir01", Cutscene.Shot.Enter, "Aanya, wait. You were really going to leave without saying goodbye?", 0),
+                Hers("Kabir02", "Kabir. You know I hate goodbyes."),
+                Him("Kabir03", Cutscene.Shot.Him, "Then listen. The phone in your pocket is not just a phone any more. I rebuilt it for you. It is a key to their whole network.", 0),
                 Say("Kabir04", Cutscene.Shot.Screen, "Every camera in that base reports to one computer, in the security hut. Plug the phone in there once, and it leaves a back door behind.", "THE CAMERA NETWORK", 90f, M(ObjectiveId.Security)),
-                Him("Kabir05", Cutscene.Shot.Phone, "From then on, the cameras work for you. They stop seeing you, and you see everything they see. Live, from anywhere on the base.", 2, 1),
-                Him("Kabir06", Cutscene.Shot.Phone, "The sentry guns are the same. Break into the fire control computer, and they take their orders from you. Let them hunt on their own, or aim and fire them yourself.", 2, 2),
-                Him("Kabir07", Cutscene.Shot.Him, "So use it. Look around a corner before you walk around it. Mark every guard. And let their own guns make the noise, while you are somewhere else.", 3, 0),
-                Hers("Kabir08", "And if they smash the computer?", 3),
-                Him("Kabir09", Cutscene.Shot.Him, "Too late. The back door sits in the cameras and the guns themselves. Once you are in, nobody can throw you out.", 3, 0),
-                Hers("Kabir10", "Other men bring flowers.", 3),
-                Him("Kabir11", Cutscene.Shot.Both, "Flowers don't open doors. Come back to me, Aanya.", 3, 0, 0.3f),
-                Hers("Kabir12", "I always do.", 3, 0.8f),
+                Him("Kabir05", Cutscene.Shot.Wall, "From then on, the cameras work for you. They stop seeing you, and you see everything they see. Live, from anywhere on the base.", 1),
+                Him("Kabir06", Cutscene.Shot.Screen, "The sentry guns are the same. Break into the fire control computer, and they take their orders from you. Let them hunt on their own, or aim and fire them yourself.", 2),
+                Him("Kabir07", Cutscene.Shot.Him, "So use it. Look around a corner before you walk around it. Mark every guard. And let their own guns make the noise, while you are somewhere else.", 0),
+                Hers("Kabir08", "And if they smash the computer?"),
+                Him("Kabir09", Cutscene.Shot.Him, "Too late. The back door sits in the cameras and the guns themselves. Once you are in, nobody can throw you out.", 0),
+                Hers("Kabir10", "Other men bring flowers."),
+                Him("Kabir11", Cutscene.Shot.Both, "Flowers don't open doors. Come back to me, Aanya.", 0, 0.3f),
+                Hers("Kabir12", "I always do.", 0.8f),
             };
             cs.lines[18].friend = true;
             cs.lines[13].agent = true;
@@ -455,15 +455,10 @@ namespace ProjectStealth.EditorTools
             Box("Door head", new Vector3(-4.36f, 2.15f, -1.92f), new Vector3(0.10f, 0.08f, 1.16f), "PaintGrey", r, false);
             Box("Door leaf", new Vector3(-3.90f, 1.03f, -1.36f), new Vector3(0.94f, 2.04f, 0.045f), "PaintGreen", r, false, 0, 14f);
             var knobAt = AssetPrimitive(PrimitiveType.Cylinder, "Door knob", new Vector3(-3.53f, 1.02f, -1.50f), new Vector3(0.05f, 0.03f, 0.05f), "Steel", r); knobAt.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            // Kabir, and his present
+            // Kabir
             cs.kabir = CharacterFactory.MakeKabir(); cs.kabir.transform.SetParent(r, false);
             cs.kabirLight = Glow("Kabir light", new Vector3(-1.35f, 1.95f, -2.75f), Vector3.zero, new Color(1f, 0.84f, 0.68f), 2.4f, 3.4f, 0f, false);
-            cs.phone = AssetFactory.Spawn("Phone", r, new Vector3(-1f, 1f, -1.9f));
-            var pane = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(pane.GetComponent<Collider>()); pane.name = "Glass";
-            pane.transform.SetParent(cs.phone, false); pane.transform.localPosition = new Vector3(0f, 0f, 0.0048f); pane.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); pane.transform.localScale = new Vector3(0.0690f, 0.1520f, 1f);
-            cs.phoneGlass = pane.GetComponent<Renderer>(); cs.phoneGlass.sharedMaterial = AssetFactory.Get("PhoneScreen"); cs.phoneGlass.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            cs.phoneLight = Glow("Phone light", new Vector3(-1f, 1f, -1.9f), Vector3.zero, new Color(0.60f, 0.95f, 0.88f), 0.10f, 1.1f, 0f, false);
-            cs.kabir.gameObject.SetActive(false); cs.phone.gameObject.SetActive(false); cs.kabirLight.enabled = cs.phoneLight.enabled = false;
+            cs.kabir.gameObject.SetActive(false); cs.kabirLight.enabled = false;
             r.gameObject.SetActive(false);
             return cs;
         }
@@ -521,7 +516,7 @@ namespace ProjectStealth.EditorTools
             var kinds = new Dictionary<string, (Stuff stuff, float strength, bool bullets, float weight, bool wet)>
             {
                 { "Desk", (Stuff.Electronics, 42f, false, 70f, false) }, { "Terminal", (Stuff.Electronics, 42f, false, 70f, false) }, { "Computer", (Stuff.Electronics, 42f, false, 70f, false) }, { "CCTV computer", (Stuff.Electronics, 42f, false, 70f, false) },
-                { "Launch code computer", (Stuff.Electronics, 42f, false, 70f, false) }, { "Power computer", (Stuff.Electronics, 42f, false, 70f, false) }, { "Radar computer", (Stuff.Electronics, 42f, false, 70f, false) }, { "Fire control computer", (Stuff.Electronics, 42f, false, 70f, false) }, { "ServerRack", (Stuff.Electronics, 50f, false, 180f, false) },
+                { "Launch code computer", (Stuff.Electronics, 42f, false, 70f, false) }, { "Power computer", (Stuff.Electronics, 42f, false, 70f, false) }, { "Alarm computer", (Stuff.Electronics, 42f, false, 70f, false) }, { "Guard tracker computer", (Stuff.Electronics, 42f, false, 70f, false) }, { "Radar computer", (Stuff.Electronics, 42f, false, 70f, false) }, { "Fire control computer", (Stuff.Electronics, 42f, false, 70f, false) }, { "ServerRack", (Stuff.Electronics, 50f, false, 180f, false) },
                 { "Radar", (Stuff.Electronics, 58f, false, 900f, false) }, { "Television", (Stuff.Electronics, 24f, false, 12f, false) }, { "Wall screen", (Stuff.Electronics, 40f, false, 300f, false) }, { "AirCon", (Stuff.Metal, 40f, true, 90f, false) },
                 { "Chair", (Stuff.Wood, 22f, true, 8f, false) }, { "Table", (Stuff.Wood, 34f, false, 38f, false) }, { "Bench", (Stuff.Wood, 28f, true, 20f, false) }, { "Shelf", (Stuff.Metal, 38f, false, 90f, false) },
                 { "Locker", (Stuff.Metal, 48f, false, 70f, false) }, { "Bunk", (Stuff.Metal, 45f, false, 110f, false) }, { "WoodCrate", (Stuff.Wood, 36f, true, 300f, false) }, { "Stove", (Stuff.Metal, 60f, false, 400f, false) },

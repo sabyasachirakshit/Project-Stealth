@@ -49,7 +49,10 @@ namespace ProjectStealth
         static void Reset() { Current = null; }
         public static void Forget() { Current = null; }
 
-        bool Hacked => job == HackJob.Codes ? HasCodes : job == HackJob.Lights || job == HackJob.Radar ? done : sentry ? SentryGun.Yours : AlarmSystem.Instance && AlarmSystem.Instance.CamerasHacked && (!alarmToo || AlarmSystem.Instance.Offline);
+        /// Once hacked, there is nothing more to see or do on it.
+        public bool OneTime => job == HackJob.Lights || job == HackJob.Radar || job == HackJob.Alarm || job == HackJob.Tracker;
+
+        bool Hacked => job == HackJob.Codes ? HasCodes : OneTime ? done : sentry ? SentryGun.Yours : AlarmSystem.Instance && AlarmSystem.Instance.CamerasHacked && (!alarmToo || AlarmSystem.Instance.Offline);
 
         void Awake()
         {
@@ -76,12 +79,14 @@ namespace ProjectStealth
         {
             get
             {
-                if (!desk || Current || done || !AlarmSystem.Instance || job == HackJob.Cameras && AlarmSystem.Instance.CamerasOff) return false;
+                if (!desk || Current || done || !AlarmSystem.Instance || job == HackJob.Cameras && AlarmSystem.Instance.CamerasOff || job == HackJob.Alarm && AlarmSystem.Instance.Offline) return false;
                 if (sentry && !SentryGun.All.Exists(g => !g.Broken)) return false;
                 if (plugged && ui && ui.HalfDone && !Hacked && Time.time >= lockedUntil) { prompt = "Go on with the hacking"; return true; }
                 prompt = Time.time < lockedUntil ? "Locked out for " + Mathf.CeilToInt(lockedUntil - Time.time) + " s"
                     : job == HackJob.Codes ? HasCodes ? "Send the launch codes to your HQ" : "Hack the launch codes with your phone"
                     : job == HackJob.Radar ? "Hack the radar: switch off the air defence"
+                    : job == HackJob.Alarm ? "Hack the alarm: silence the siren and the towers"
+                    : job == HackJob.Tracker ? "Hack the guard tracker: see where everybody is"
                     : job == HackJob.Lights ? "Hack the power: cut the lamps, keep the computers"
                     : sentry ? Hacked ? "Fire control: automatic, manual, or aim yourself" : "Hack fire control with your phone"
                     : Hacked ? "Watch the hacked cameras" : "Hack the cameras with your phone";
@@ -123,7 +128,7 @@ namespace ProjectStealth
                     nextLook = Time.time + 0.4f;
                     if (player0 && Vector3.Distance(player0.transform.position, transform.position) < 26f) { shown = true; if (!Hacked) { Screens(); ui.OnMonitor(this, false); nextLook = Time.time + 0.1f; } }
                 }
-                if (sentry && Hacked && ui && Current == null && MissionManager.Playing) ui.Broadcast(this);
+                if ((sentry || job == HackJob.Cameras) && Hacked && ui && Current == null && MissionManager.Playing) ui.Broadcast(this);
                 return;
             }
             if (!MissionManager.Playing) { if (player.Dead) Finish(); return; }
@@ -236,7 +241,26 @@ namespace ProjectStealth
             {
                 done = true;
                 screen.sharedMaterial = hackedPicture;
-                ConsoleInteractable.LightsOut(player.transform.position);
+                LightsOut(player.transform.position);
+                Leave();
+                return;
+            }
+            if (job == HackJob.Alarm || job == HackJob.Tracker)
+            {
+                done = true;
+                screen.sharedMaterial = hackedPicture;
+                Sfx.Play2D("Confirm", 0.6f);
+                if (job == HackJob.Alarm)
+                {
+                    AlarmSystem.Instance.ShutDownAlarm();
+                    AlarmSystem.Instance.SwitchOffTowers();
+                    Hud.Message("Alarm switched off. All tower lamps are green now, and guards may notice");
+                }
+                else
+                {
+                    foreach (var g in GuardAI.All) g.Tag();
+                    Hud.Message("Guard tracking copied: every guard is marked");
+                }
                 Leave();
                 return;
             }
@@ -252,6 +276,16 @@ namespace ProjectStealth
             if (alarmToo) { AlarmSystem.Instance.ShutDownAlarm(); Hud.Message("The alarm is dead, but its lamps still show red. Nobody will notice"); }
             foreach (var other in FindObjectsByType<CctvComputer>()) if (other.screen && other.job == HackJob.Cameras) other.screen.sharedMaterial = other.hackedPicture;
             Go(Stage.Live);
+        }
+
+        static void LightsOut(Vector3 from)
+        {
+            StealthLight.CutPower();
+            if (Squad.Instance) Squad.Instance.PowerCut(from);
+            foreach (var p in FindObjectsByType<ReflectionProbes>()) p.Refresh();
+            Sfx.Play2D("PowerDown", 0.8f);
+            Hud.Message("Lamps and building lights are out. The computers still have power");
+            MissionManager.Instance.Complete(ObjectiveId.Lamps);
         }
 
         /// Somebody blew this computer up. For the radar that is just as good, for the lamps it is the end of the plan.

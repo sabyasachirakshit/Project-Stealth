@@ -12,6 +12,8 @@ namespace ProjectStealth
         public float blastRadius = 7.5f;
         public float damage = 260f;
 
+        /// A guard threw it: nobody can blame you.
+        [System.NonSerialized] public bool byGuard;
         int bounces;
         float age, nextSound;
 
@@ -29,7 +31,7 @@ namespace ProjectStealth
             if (ticking && now != was && now < PlayerWeapons.Ticks) Sfx.Play(now >= PlayerWeapons.Ticks - 2 ? "TickLast" : "Tick", transform.position, 0.9f, 22f, 0f);
             if (explosive && age >= fuse)
             {
-                Explosion.At(transform.position + Vector3.up * 0.2f, blastRadius, damage);
+                Explosion.At(transform.position + Vector3.up * 0.2f, blastRadius, damage, !byGuard);
                 Destroy(gameObject);
             }
             else if (!explosive && age > 8f) { Litter.Keep(gameObject, 30f); Destroy(this); }
@@ -38,7 +40,7 @@ namespace ProjectStealth
         void OnCollisionEnter(Collision c)
         {
             // it lands with a thud and stays about where the circle was
-            if (ticking && TryGetComponent<Rigidbody>(out var b)) { float k = c.contactCount > 0 && c.GetContact(0).normal.y > 0.6f ? 0.16f : 0.30f; b.linearVelocity = new Vector3(b.linearVelocity.x * k, b.linearVelocity.y * 0.35f, b.linearVelocity.z * k); b.angularVelocity *= 0.3f; b.linearDamping = 1.2f; b.angularDamping = 4f; }
+            if ((ticking || byGuard) && TryGetComponent<Rigidbody>(out var b)) { float k = c.contactCount > 0 && c.GetContact(0).normal.y > 0.6f ? 0.16f : 0.30f; b.linearVelocity = new Vector3(b.linearVelocity.x * k, b.linearVelocity.y * 0.35f, b.linearVelocity.z * k); b.angularVelocity *= 0.3f; b.linearDamping = 1.2f; b.angularDamping = 4f; }
             if (c.relativeVelocity.magnitude < 1.2f || Time.time < nextSound) return;
             nextSound = Time.time + 0.12f;
             Sfx.Play(explosive ? "GrenadeBounce" : "RockLand", transform.position, Mathf.Clamp01(c.relativeVelocity.magnitude / 9f), 30f, 0.1f);

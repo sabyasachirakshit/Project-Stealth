@@ -61,10 +61,9 @@ namespace ProjectStealth
             var s = FindAnyObjectByType<SafeBox>();
             Vector3 at = s.transform.position - s.transform.forward * 0.95f; at.y = 0.06f; Put(at, s.transform.position - Vector3.up * 0.05f); yield return W(0.8f); yield return Shot("sf0");
             log.AppendLine("prompt '" + hands.Prompt + "'");
-            InputSystem.QueueStateEvent(Keyboard.current, new UnityEngine.InputSystem.LowLevel.KeyboardState(Key.E));
-            yield return W(2f); yield return Shot("sf1_dial"); log.AppendLine("wheel turns " + PlayerInteractor.Holding(s) + " " + s.dial.localEulerAngles.z.ToString("0")); yield return W(2.4f);
-            InputSystem.QueueStateEvent(Keyboard.current, new UnityEngine.InputSystem.LowLevel.KeyboardState());
-            yield return W(0.7f); yield return Shot("sf2_swing"); yield return W(1.4f); yield return Shot("sf3_open"); log.AppendLine("open " + s.Open + ", prompt '" + hands.Prompt + "'");
+            float d0 = s.dial.localEulerAngles.z, far = 0f; yield return Press(Key.E); float t0 = Time.time; int n = 0;
+            while (!s.Open || SafeBox.Busy) { if (Time.time - t0 > 14f) break; far = Mathf.Max(far, Mathf.Abs(Mathf.DeltaAngle(d0, s.dial.localEulerAngles.z))); if (Time.time - t0 > n * 0.42f + 0.3f) yield return Shot("sf1_" + (n++).ToString("00")); yield return null; }
+            log.AppendLine("open " + s.Open + " after " + (Time.time - t0).ToString("0.0") + " s, dial turned " + far.ToString("0") + " degrees"); yield return W(0.6f); yield return Shot("sf3_open"); log.AppendLine("prompt '" + hands.Prompt + "'");
             yield return Press(Key.E); yield return W(0.5f); yield return Shot("sf4_taken"); log.AppendLine("key done " + DoneNow(ObjectiveId.Key));
         }
 

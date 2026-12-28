@@ -129,6 +129,7 @@ namespace ProjectStealth
             homeForward = transform.forward;
             ResetSpecial();
             ResetSentry();
+            ResetBurn();
             ResetSurrender();
             ResetRevenge();
             ResetGrenade();
@@ -165,13 +166,14 @@ namespace ProjectStealth
             if (State == GuardState.Sleep) { Sleep(); return; }
             if (State == GuardState.Surrender) { Surrendered(); return; }
             if (State == GuardState.Tied) { TiedUp(); return; }
+            if (Panics()) return;
             if (AtYourBody(Time.deltaTime)) return;
             if (Ducking()) return;
 
             Sense();
             Hunt();
             LookForBodies();
-            if (foe && State != GuardState.Combat && State != GuardState.Runner && FightGun(Time.deltaTime))
+            if (foe && State != GuardState.Runner && !(State == GuardState.Combat && seesPlayer && Vector3.Distance(transform.position, lastSeenAt) < 12f) && FightGun(Time.deltaTime))
             {
                 body.speed = Moving ? agent.velocity.magnitude : 0f;
                 body.velocity = Moving ? agent.velocity : Vector3.zero;

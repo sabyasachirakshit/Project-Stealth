@@ -20,8 +20,12 @@ namespace ProjectStealth
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() { all.Clear(); burning = 0; }
 
-        /// 0 outside every fire, up to 1 in the middle of one.
-        public static float HeatAt(Vector3 feet)
+        public static bool Any => all.Count > 0;
+        /// The middle of the nearest fire that reaches this place.
+        public static Vector3 Hottest { get; private set; }
+
+        /// 0 outside every fire, up to 1 in the middle of one. near: metres around it that count as well.
+        public static float HeatAt(Vector3 feet, float near = 0f)
         {
             float most = 0f;
             foreach (var f in all)
@@ -30,8 +34,8 @@ namespace ProjectStealth
                 Vector3 d = f.transform.position - feet;
                 if (d.y > 2.2f || d.y < -1.2f - f.size) continue;
                 d.y = 0f;
-                float reach = 0.55f + f.size * 0.75f;
-                most = Mathf.Max(most, 1f - d.magnitude / reach);
+                float reach = 0.55f + f.size * 0.75f + near, heat = 1f - d.magnitude / reach;
+                if (heat > most) { most = heat; Hottest = f.transform.position; }
             }
             return most;
         }
@@ -46,6 +50,7 @@ namespace ProjectStealth
             return f;
         }
 
+        UnityEngine.AI.NavMeshObstacle round;
         void OnEnable() { burning++; all.Add(this); }
         void OnDisable() { burning = Mathf.Max(0, burning - 1); all.Remove(this); }
 
@@ -72,6 +77,13 @@ namespace ProjectStealth
         void Update()
         {
             age += Time.deltaTime;
+            // people walk round a fire, once it burns
+            if (!round && age > 1.2f && size > 0.6f)
+            {
+                round = gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+                round.shape = UnityEngine.AI.NavMeshObstacleShape.Capsule; round.radius = 0.35f + size * 0.6f; round.height = 2f;
+                round.carving = true; round.carveOnlyStationary = true; round.carvingTimeToStationary = 0.4f;
+            }
             float power = forever ? 1f : Mathf.Clamp01((life - age) / (life * 0.45f));
             if (power <= 0f) { Destroy(gameObject, 0.1f); return; }
             glow.intensity = (9f + size * 9f) * power * (0.72f + 0.5f * Mathf.PerlinNoise(Time.time * 9f, size * 3f));

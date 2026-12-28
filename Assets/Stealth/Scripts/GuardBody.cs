@@ -168,47 +168,69 @@ namespace ProjectStealth
         [System.NonSerialized] public float climb;      // metres up a ladder, 0 = not climbing
         [System.NonSerialized] public bool reaching;    // right hand goes to reachPoint
         [System.NonSerialized] public Vector3 reachPoint;
-        /// Something flat in his hands, for the films. grip 1: on the open palm, held out. grip 2: both hands, close, to read it. grip 3: the same, lowered.
-        [System.NonSerialized] public Transform device;
-        [System.NonSerialized] public int grip;
-        /// He looks at whoever talks to him, not around the room.
-        [System.NonSerialized] public bool attentive;
-        float offer, read, lowerIt;
+        /// Throwing with the left hand: 0 to 1, or -1.
+        [System.NonSerialized] public float lob = -1f;
+        /// On fire: he beats at himself.
+        [System.NonSerialized] public float flail;
+        public Transform LeftHand => left.hand;
+        public Transform LeftElbow => left.fore;
 
-        void Hold(Vector3 shoulders, Vector3 f, Vector3 u, Vector3 r)
+        void ThrowArm(Vector3 shoulders, Vector3 f, Vector3 u, Vector3 r)
         {
-            float dt = Time.deltaTime;
-            offer = Mathf.MoveTowards(offer, device && grip == 1 ? 1f : 0f, dt * 1.7f);
-            read = Mathf.MoveTowards(read, device && grip >= 2 ? 1f : 0f, dt * 2.2f);
-            lowerIt = Mathf.MoveTowards(lowerIt, grip == 3 ? 1f : 0f, dt * 1.6f);
-            if (offer > 0f)
+            float t = lob;
+            Vector3 low = shoulders - r * 0.20f - u * 0.30f + f * 0.24f, back = shoulders - r * 0.34f + u * 0.20f - f * 0.26f, front = shoulders - r * 0.08f + u * 0.30f + f * 0.52f, end = shoulders + r * 0.04f - u * 0.18f + f * 0.40f;
+            float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.10f, 0.44f, t)), b = Mathf.InverseLerp(0.46f, 0.58f, t), c = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.60f, 0.84f, t));
+            b *= b;
+            Vector3 at = Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(low, back, a), front, b) + u * (0.10f * Mathf.Sin(b * Mathf.PI)), end, c);
+            Vector3 way = Vector3.Slerp(Vector3.Slerp((f * 0.7f + r * 0.5f).normalized, (u * 0.8f - f * 0.6f).normalized, a), (f * 0.95f + u * 0.1f - u * 0.7f * c).normalized, b);
+            left.Solve(at - way * 0.08f, way, Vector3.ProjectOnPlane(f * 0.6f + r * 0.5f - u * 0.3f, way).normalized, -r - u * 0.3f, Mathf.Clamp01(t * 9f) * Mathf.Clamp01((1f - t) * 6f));
+            left.Fingers(b > 0.9f ? 0.12f : 0.62f, b > 0.9f ? 0.10f : 0.55f, 0.45f);
+        }
+
+        /// Arms that beat at the flames, wild and never the same.
+        void Flail(Vector3 shoulders, Vector3 f, Vector3 u, Vector3 r)
+        {
+            float t = Time.time * 9f + lookSeed;
+            for (int i = 0; i < 2; i++)
             {
-                float k = Mathf.SmoothStep(0f, 1f, offer);
-                Vector3 way = (f * 0.94f + u * 0.16f - r * 0.18f).normalized, palm = Vector3.ProjectOnPlane(u * 0.92f - f * 0.30f, way).normalized;
-                Vector3 at = shoulders + f * 0.47f - u * (0.27f - 0.05f * k) + r * 0.03f;
-                right.Solve(at - way * 0.10f, way, palm, r * 0.7f - u, k);
-                right.Fingers(0.16f, 0.12f, 0.25f);
-                Vector3 hand = right.hand.position, dir = way;
-                if (device) device.SetPositionAndRotation(hand + dir * 0.115f + palm * 0.034f, Quaternion.LookRotation(palm, -dir));
+                float s = i == 0 ? 1f : -1f, a = Mathf.Sin(t + i * 1.9f), b = Mathf.Sin(t * 0.63f + i * 2.7f);
+                Vector3 at = shoulders + r * (s * (0.26f + 0.10f * b)) + u * (0.12f + 0.30f * a) + f * (0.30f + 0.12f * b);
+                Vector3 way = (u * (0.7f + 0.4f * a) + f * 0.5f + r * (s * 0.3f)).normalized;
+                (i == 0 ? right : left).Solve(at, way, Vector3.ProjectOnPlane(-r * s, way).normalized, r * s - u * 0.4f, flail);
+                (i == 0 ? right : left).Fingers(0.15f, 0.1f, 0.2f);
             }
-            if (read <= 0f) return;
+            Head.rotation = Quaternion.AngleAxis(-16f * flail + 9f * Mathf.Sin(t * 0.8f), r) * Quaternion.AngleAxis(16f * Mathf.Sin(t * 0.55f) * flail, u) * Head.rotation;
+        }
+
+        // ---------------------------------------------------------------- burnt
+
+        float charred;
+        Material[] own;
+        Color[] tint;
+        /// 0 = clean, 1 = black as coal. It never gets better.
+        public float Charred => charred;
+        public void Char(float k)
+        {
+            k = Mathf.Clamp01(k);
+            if (k <= charred || !skin || InPieces) return;
+            charred = k;
+            if (own == null)
             {
-                float k = Mathf.SmoothStep(0f, 1f, read), low = Mathf.SmoothStep(0f, 1f, lowerIt);
-                Vector3 at = shoulders + f * Mathf.Lerp(0.33f, 0.27f, low) - u * Mathf.Lerp(0.07f, 0.27f, low);
-                Vector3 g = Vector3.Slerp((at - Head.position).normalized, (f * 0.75f - u * 0.66f).normalized, low), x = r, v = Vector3.Cross(g, x).normalized;
-                if (device) device.SetPositionAndRotation(at, Quaternion.LookRotation(-g, x));
-                for (int i = 0; i < 2; i++)
-                {
-                    float s = i == 0 ? 1f : -1f;
-                    Vector3 end = x * (0.079f * s) - v * 0.040f, way = (g * 0.62f + v * 0.62f - x * (0.42f * s)).normalized;
-                    Vector3 palm = Vector3.ProjectOnPlane(-x * (0.80f * s) - g * 0.45f + v * 0.1f, way).normalized;
-                    var arm = i == 0 ? right : left;
-                    arm.Solve(at + end - way * 0.098f - palm * 0.030f + g * 0.012f, way, palm, r * (0.55f * s) - u, k);
-                    arm.Fingers(0.42f, 0.36f, 0.34f);
-                }
-                Head.rotation = Quaternion.AngleAxis(Mathf.Lerp(16f, 0f, low) * k, r) * Head.rotation;
+                own = skin.materials;
+                tint = new Color[own.Length];
+                for (int i = 0; i < own.Length; i++) tint[i] = own[i].HasProperty("_BaseColor") ? own[i].GetColor("_BaseColor") : Color.white;
+            }
+            for (int i = 0; i < own.Length; i++)
+            {
+                if (own[i].HasProperty("_BaseColor")) own[i].SetColor("_BaseColor", Color.Lerp(tint[i], new Color(0.030f, 0.026f, 0.024f, tint[i].a), Mathf.Pow(k, 0.7f)));
+                if (own[i].HasProperty("_Smoothness")) own[i].SetFloat("_Smoothness", Mathf.Lerp(own[i].GetFloat("_Smoothness"), 0.22f, 0.1f));
+                if (own[i].HasProperty("_ClearCoatMask")) own[i].SetFloat("_ClearCoatMask", 1f - k);
             }
         }
+        void OnDestroy() { if (own != null) foreach (var m in own) if (m) Destroy(m); }
+
+        /// He looks at whoever talks to him, not around the room.
+        [System.NonSerialized] public bool attentive;
         [System.NonSerialized] public Vector3 velocity; // where the feet really go, so he can step sideways and back
         [System.NonSerialized] public float crouch;     // 0 standing, 1 right down
         [System.NonSerialized] public float reload;     // 0..1 while the left hand changes the magazine
@@ -242,7 +264,7 @@ namespace ProjectStealth
             slung = smoke = puff = bankLean = 0f;
             lastYaw = transform.eulerAngles.y;
             climb = reachBlend = 0f;
-            reaching = false; device = null; grip = 0; offer = read = lowerIt = 0f;
+            reaching = false; lob = -1f; flail = 0f; charred = 0f;
             speed = headTilt = struggle = aim = flinch = recoil = 0f;
             handsUp = tied = cower = nudge = upNow = tiedNow = proneNow = smokeFor = peeNow = 0f;
             prone = peeing = false;
@@ -518,7 +540,12 @@ namespace ProjectStealth
             lastYaw = yawNow;
             bankLean = Mathf.Lerp(bankLean, bank, 1f - Mathf.Exp(-6f * Time.deltaTime));
             if (running > 0.02f && !Limp) waist.rotation = Quaternion.AngleAxis(-bankLean, f) * Quaternion.AngleAxis(5f * running * (1f - aim), r) * waist.rotation;
-            if (device || offer > 0f || read > 0f) Hold(shoulders, f, u, r);
+            if (lob >= 0f)
+            {
+                float wind = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.05f, 0.42f, lob)), go = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.44f, 0.62f, lob)), home = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.7f, 1f, lob));
+                waist.rotation = Quaternion.AngleAxis((-26f * wind + 46f * go) * (1f - home), u) * Quaternion.AngleAxis((-9f * wind + 24f * go) * (1f - home), r) * waist.rotation;
+                shoulders = (left.upper.position + right.upper.position) * 0.5f;
+            }
             Smoke(shoulders, f, u, r);
             Pee(shoulders, f, u, r);
             if (gun && (holding > 0f || slung > 0f))
@@ -584,6 +611,8 @@ namespace ProjectStealth
                 if (leftOff > 0.3f) left.Fingers(0.75f, 0.75f, 0.6f);
             }
 
+            if (lob >= 0f) ThrowArm(shoulders, f, u, r);
+            if (flail > 0f) Flail(shoulders, f, u, r);
             if (climb > 0f)
             {
                 float s = Mathf.Sin(climb * 5.6f) * 0.2f;

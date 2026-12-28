@@ -150,7 +150,7 @@ namespace ProjectStealth
                 return;
             }
 
-            if (BunkerTask.Busy) { guns.lowered = Binoculars = MapOpen = false; player.controlsLocked = true; vision.Tick(false); SetFov(guns.baseFov); return; }
+            if (BunkerTask.Busy || SafeBox.Busy) { Binoculars = MapOpen = false; guns.lowered = SafeBox.Busy; player.controlsLocked = true; vision.Tick(false); SetFov(guns.baseFov); return; }
 
             if (kb.mKey.wasPressedThisFrame) { eyesAt = -1f; Binoculars = false; MapOpen = !MapOpen; }
             if (kb.bKey.wasPressedThisFrame && !MapOpen && !dragged) 
@@ -185,7 +185,7 @@ namespace ProjectStealth
             if (nightAt > 0f && Time.time >= nightAt) { nightAt = -1f; if (vision.Goggles != Vision.Night) vision.Toggle(Vision.Night); }
 
             guns.lowered = Binoculars || MapOpen || dragged || upAt > 0f || swapAt > 0f || wantGun >= 0 || guns.Stowing;
-            player.controlsLocked = MapOpen || BunkerTask.Busy;
+            player.controlsLocked = MapOpen || BunkerTask.Busy || SafeBox.Busy;
             player.speedMultiplier = dragged ? 0.5f : guns.Operating ? 0.3f : guns.Stowing ? 0.35f : Binoculars ? 0.45f : guns.Aiming ? 0.6f : 1f;
 
             if (Binoculars)
@@ -393,7 +393,7 @@ namespace ProjectStealth
                 if (score <= bestScore) continue;
                 if (!knife && Physics.Linecast(c.position, i.transform.position, out RaycastHit hit, Layers.Solid, QueryTriggerInteraction.Ignore)
                     && !hit.collider.transform.IsChildOf(i.transform)
-                    && Vector3.Distance(hit.point, i.transform.position) > 0.5f) continue;
+                    && Vector3.Distance(hit.point, i.transform.position) > 0.5f && !OnlyAir(c.position, i.transform.position)) continue;
                 best = i;
                 bestScore = score;
             }
@@ -404,14 +404,34 @@ namespace ProjectStealth
             Prompt = (best.holdTime > 0f ? "Hold E  " : "E  ") + best.prompt;
             if (best.holdTime <= 0f)
             {
-                if (kb.eKey.wasPressedThisFrame) { var it = best; guns.Stow(() => { if (it && it.isActiveAndEnabled && it.Available) it.Use(player); }, it.transform); }
+                if (kb.eKey.wasPressedThisFrame) { var it = best;
+                    // a computer has its own scene: the gun goes down and that is all
+                    bool screen = it is CctvComputer || it is ObjectiveInteractable || it is BunkerTask || it is SafeBox { Open: false };
+                    bool take = it is SupplyPickup s0 && s0.kind != SupplyPickup.Kind.SupplyBox || it is ThrownKnife || it is SafeBox { Open: true };
+                    Transform thing = it is SafeBox safe ? safe.key : it.transform;
+                    if (take) Bow(thing.position);
+                    guns.Stow(() =>
+                    {
+                        player.EyeHome();
+                        if (!it || !it.isActiveAndEnabled || !it.Available) return;
+                        if (take) guns.Carry(thing);
+                        it.Use(player);
+                    }, screen ? null : thing, take ? PlayerWeapons.Touch.Take : it is AlarmButton ? PlayerWeapons.Touch.Press : PlayerWeapons.Touch.Handle);
+                }
                 return true;
             }
             held = kb.eKey.isPressed ? held + Time.deltaTime : 0f;
-            if (kb.eKey.isPressed) guns.KeepAway(best.transform);
+            if (kb.eKey.isPressed) guns.KeepAway(best.transform, best is AlarmButton ? PlayerWeapons.Touch.Press : PlayerWeapons.Touch.Handle);
             HoldProgress = Mathf.Clamp01(held / best.holdTime);
             if (held >= best.holdTime) { held = 0f; best.Use(player); }
             return true;
+        }
+
+        /// Tables have a simple box around them that is higher than the top. What lies there is still in plain sight.
+        static bool OnlyAir(Vector3 eye, Vector3 at)
+        {
+            Vector3 to = at + Vector3.up * 0.06f - eye;
+            return !Surface.Ray(eye, to, Mathf.Max(0.05f, to.magnitude - 0.06f), out _, out _, out _);
         }
 
         bool TryBody(Keyboard kb)
@@ -428,9 +448,16 @@ namespace ProjectStealth
 
             int weapon = GunOf(best.type);
             Prompt = (best.ammo > 0 ? "E  Take " + (guns.weapons[weapon].owned ? "ammo" : guns.weapons[weapon].name.ToLower()) + "     " : "") + "X  Drag body";
-            if (best.ammo > 0 && kb.eKey.wasPressedThisFrame) guns.Stow(() => { if (best && best.ammo > 0) Strip(best, weapon); }, best.body.Chest);
+            if (best.ammo > 0 && kb.eKey.wasPressedThisFrame) guns.Stow(() => { if (best && best.ammo > 0) Strip(best, weapon); }, best.body.Chest, PlayerWeapons.Touch.Take);
             if (kb.xKey.wasPressedThisFrame) dragged = best;
             return true;
+        }
+
+        /// She bends a little towards what she takes.
+        void Bow(Vector3 at)
+        {
+            Vector3 from = player.cam.transform.position, to = at - from;
+            player.EyeAt(from + Vector3.ClampMagnitude(to, Mathf.Clamp(to.magnitude - 0.45f, 0f, 0.55f)));
         }
 
         void Strip(GuardAI best, int weapon)

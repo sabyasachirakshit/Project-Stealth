@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace ProjectStealth
 {
-    public enum HackJob { Cameras, Sentry, Codes, Lights, Radar }
+    public enum HackJob { Cameras, Sentry, Codes, Lights, Radar, Alarm, Tracker }
 
     /// A short Python program. Three lines in it matter, and each has two possible replacements.
     public class HackPuzzle
@@ -75,6 +75,58 @@ namespace ProjectStealth
                     "    pass   # hold fire", "    launchers.fire(plane, 2)", "Now two missiles would fly instead of one");
                 goals[2] = Make(rng, "Keep it quiet", "Every minute it REPORTS to headquarters.\nClick the line with  report.send(...).", "click the line with report.send( in it", "Headquarters thinks all is well",
                     "    report.send(\"all is well\")", "    report.send(\"radar is off!\")", "Then they would come and look at once");
+                return;
+            }
+
+            if (job == HackJob.Alarm)
+            {
+                file = "alarm_system.py"; server = "ALARM CENTRE"; intro = "three lines decide whether the siren screams";
+                start = new[] { "python3 alarm_system.py", "alarm: not ready", "siren: silent   towers: off" };
+                L("# alarm_system.py  -  this program runs the siren", "A line that starts with # is only a note. Python skips it");
+                L("from base import siren, towers", "This only loads the siren and the towers");
+                Gap();
+                L("alarm_ready = True", null, 0);
+                Gap();
+                L("def button_pressed():", "Right place! Now click the line inside it, just below");
+                L("    siren.start()", null, 1);
+                Gap();
+                L("while True:", "This only repeats everything for ever");
+                L("    for tower in towers:", "This only goes from one tower to the next");
+                L("        if tower.button_down() and alarm_ready:", "This is only the question. Change the answer, further up");
+                L("            button_pressed()", "Close. This starts the part above. Change the line inside that part");
+                L("        tower.power(\"on\")", null, 2);
+                goals[0] = Make(rng, "Tell the alarm to sleep", "The alarm asks itself: am I READY?\nClick the line that says  alarm_ready.", "click the line that begins with alarm_ready =", "The alarm is not ready any more",
+                    "alarm_ready = False", "alarm_ready = \"always\"", "Always ready is the opposite of what you want");
+                goals[1] = Make(rng, "Keep the siren silent", "When somebody presses the button, the SIREN starts.\nClick the line with  siren.start().", "click the line with siren.start in it", "They can press as long as they like",
+                    "    pass   # stay silent", "    siren.start(loud=True)", "Now it would scream even louder");
+                goals[2] = Make(rng, "Switch the alarm towers off", "Every TOWER still has power.\nClick the line with  tower.power(...).", "click the line with tower.power( in it", "The towers go dead",
+                    "        tower.power(\"off\")", "        tower.power(\"full\")", "More power? They need less");
+                return;
+            }
+
+            if (job == HackJob.Tracker)
+            {
+                file = "guard_tracker.py"; server = "LABORATORY"; intro = "every guard carries a radio that tells where he is";
+                start = new[] { "python3 guard_tracker.py", "radios found: all", "positions go to: your map" };
+                L("# guard_tracker.py  -  this program knows where every guard is", "A line that starts with # is only a note. Python skips it");
+                L("from base import guards, lab_map", "This only loads the list of guards");
+                Gap();
+                L("access = \"officers\"", null, 0);
+                Gap();
+                L("def find(guard):", "Right place! Now click the last line inside it");
+                L("    place = guard.radio.position()", "This only asks his radio. Look one line further");
+                L("    return hide(place)", null, 1);
+                Gap();
+                L("while access:", "This only repeats everything for ever");
+                L("    for guard in guards:", "This only goes from one guard to the next");
+                L("        place = find(guard)", "Close. This only starts the part above");
+                L("        lab_map.show(place)", null, 2);
+                goals[0] = Make(rng, "Give yourself access", "Only officers have ACCESS.\nClick the line that says  access  and make it yours.", "click the line that begins with access =", "The program lets you in",
+                    "access = \"you\"", "access = \"nobody\"", "Nobody means not you either");
+                goals[1] = Make(rng, "Make the places readable", "The program HIDES the place before it gives it out.\nClick the line with  hide(...).", "click the line with hide( in it", "You can read where they are",
+                    "    return place", "    return None", "None means nothing. You want the place");
+                goals[2] = Make(rng, "Send the places to your map", "The places go to a MAP in this laboratory.\nClick the line with  show(...).", "click the line with .show( in it", "Every guard gets a mark on your map",
+                    "        your_map.show(place)", "        lab_map.print(place)", "Then they would lie in a printer here");
                 return;
             }
 

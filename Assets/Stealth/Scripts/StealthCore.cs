@@ -438,7 +438,7 @@ namespace ProjectStealth
                 guard.body.Push((to.normalized + Vector3.up * 0.7f) * (3f + 9f * f));
             }
 
-            for (int i = 0; i < SentryGun.All.Count; i++) { float far = Vector3.Distance(SentryGun.All[i].transform.position, p); if (far < radius) SentryGun.All[i].Hurt(Mathf.Lerp(38f, 8f, far / radius), SentryGun.All[i].yaw.position); }
+            for (int i = 0; i < SentryGun.All.Count; i++) { float far = Vector3.Distance(SentryGun.All[i].transform.position, p); if (far < radius) SentryGun.All[i].Hurt(Mathf.Lerp(38f, 8f, far / radius) * (byPlayer ? 1f : 0.6f), SentryGun.All[i].yaw.position); }
 
             foreach (var c in Physics.OverlapSphere(p, radius * 0.75f, Layers.World, QueryTriggerInteraction.Ignore)) c.GetComponentInParent<Vehicle>()?.Blast();
 

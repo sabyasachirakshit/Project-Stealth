@@ -48,8 +48,12 @@ namespace ProjectStealth
         Vector3 tiltHome;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { All.Clear(); Yours = Chosen = false; Automatic = true; }
-        public static void Forget() { Yours = Chosen = false; Automatic = true; }
+        static void Reset() { All.Clear(); Forget(); }
+        public static void Forget() { Yours = Chosen = false; Automatic = true; driven = null; drivenAt = -99f; }
+        static SentryGun driven;
+        static float drivenAt = -99f;
+        /// The gun you fire with your own hand. For the guards that is the one somebody has hacked.
+        public static SentryGun Driven => driven && !driven.Broken && Time.time - drivenAt < 25f ? driven : null;
 
         /// 1 = like new, 0 = scrap.
         public float Health => Mathf.Clamp01(1f - damage / toughness);
@@ -272,7 +276,8 @@ namespace ProjectStealth
             // The bullet starts at the eye, so whatever it sees it can hit.
             Vector3 from = muzzle.position, end = from + dir * 120f;
             GuardAI g = null;
-            if (atGuards) foreach (var man in GuardAI.All) if (Vector3.Distance(man.transform.position, transform.position) < 42f) man.Betrayed(this); // they can see whose side it is on
+            if (atGuards && byHand) { driven = this; drivenAt = Time.time; }
+            if (atGuards && (byHand || !Driven)) foreach (var man in GuardAI.All) if (Vector3.Distance(man.transform.position, transform.position) < (byHand ? 60f : 42f)) man.Betrayed(this); // they can see whose side it is on
             Vector3 start = eye.position + dir * 0.3f;
             if (Physics.Raycast(start, dir, out RaycastHit hit, 160f, atGuards ? Layers.PlayerShot : Layers.GuardShot, QueryTriggerInteraction.Ignore))
             {

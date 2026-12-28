@@ -26,6 +26,16 @@ namespace ProjectStealth
                 case "fate": return Fate();
                 case "killcam": return KillCam();
                 case "stow": return StowTest();
+                case "camtv": return CamTv();
+                case "burn": return BurnTest();
+                case "lastshell": return ShellsTest();
+                case "pcs": return PcsTest();
+                case "shelves": return ShelvesTest();
+                case "hitlast": return HitAtTheEnd();
+                case "calm": return CalmHands();
+                case "gunhunt": return HuntTest();
+                case "falling": return Falling();
+                case "take": return TakeTest();
                 case "kabir": return KabirScene();
                 case "wreck": return WreckTest();
                 case "towerlamp": return TowerLamp();
@@ -181,6 +191,72 @@ namespace ProjectStealth
             m.PlayOpening(); yield return new WaitForSecondsRealtime(2.2f); yield return Shot("kb_again"); yield return Press(Key.Space); yield return new WaitForSecondsRealtime(1.5f); log.AppendLine("Space skips: state " + m.State);
         }
 
+        /// Hacked cameras: the monitor in the hut goes on showing moving pictures.
+        IEnumerator CamTv()
+        {
+            foreach (var x in GuardAI.All) x.paused = true; GuardAI.Blind = true; foreach (var x in FindObjectsByType<SecurityCamera>()) x.enabled = true; yield return Hack(HackJob.Cameras, null); yield return W(3.2f);
+            var pc = FindObjectsByType<CctvComputer>().First(c => c.desk && c.job == HackJob.Cameras); var ui = pc.GetComponentInChildren<HackScreen>(); pc.Leave(); yield return OffPc(); yield return W(0.8f);
+            foreach (var x in GuardAI.All.Where(x => x.Active && !x.asleep)) x.paused = false;
+            Put(pc.desk.TransformPoint(new Vector3(0.1f, 0f, -1.6f)), pc.desk.TransformPoint(new Vector3(0.05f, 1.1f, 0.1f))); yield return W(0.6f); int a = ui.Sent; float t0 = Time.time; for (int i = 0; i < 4; i++) { yield return Shot("ct" + i); yield return W(1.2f); } log.AppendLine("pictures per second " + ((ui.Sent - a) / (Time.time - t0)).ToString("0.0")); yield return Measure("monitor with cameras", null, null);
+            Clock(0f); yield return W(1f); yield return Press(Key.B); yield return W(1.2f); yield return Shot("ct_bino0"); yield return W(1.5f); yield return Shot("ct_bino1"); yield return Press(Key.B); yield return W(0.8f);
+        }
+
+        /// The last shell goes in and the shotgun comes back into her hands. Nothing may jump.
+        IEnumerator ShellsTest()
+        {
+            foreach (var x in GuardAI.All) x.paused = true; GuardAI.Blind = true; Clock(12f); guns.weapons[3].owned = true; guns.weapons[3].reserve = 20; guns.Equip(3); yield return W(1.6f); var gun = guns.Current.model.transform; var cam = p.cam.transform; var left = LimbIK.Find(p.transform.root, "Bip01 L Hand"); foreach (var t in FindObjectsByType<Transform>()) if (t.name == "Bip01 L Hand" && t.gameObject.layer == Layers.FirstPerson) left = t;
+            foreach (int mag in new[] { 5, 0 })
+            {
+                guns.Current.magazine = mag; if (mag == 0) guns.Current.reserve = 2; yield return Press(Key.R); float t0 = Time.time; Vector3 g0 = cam.InverseTransformPoint(gun.position), l0 = left ? cam.InverseTransformPoint(left.position) : Vector3.zero; Quaternion q0 = Quaternion.Inverse(cam.rotation) * gun.rotation; float worst = 0f, worstTurn = 0f, worstHand = 0f; bool was = true; int n = -1; float done = 0f;
+                while (Time.time - t0 < 6f) { yield return new WaitForEndOfFrame(); float dt = Mathf.Max(0.001f, Time.deltaTime); Vector3 g = cam.InverseTransformPoint(gun.position), h = left ? cam.InverseTransformPoint(left.position) : Vector3.zero; Quaternion q = Quaternion.Inverse(cam.rotation) * gun.rotation; if (Time.time - t0 > 0.1f) { worst = Mathf.Max(worst, (g - g0).magnitude / dt); worstTurn = Mathf.Max(worstTurn, Quaternion.Angle(q, q0) / dt); worstHand = Mathf.Max(worstHand, (h - l0).magnitude / dt); } g0 = g; l0 = h; q0 = q; if (was && !guns.Reloading) { was = false; n = 0; done = Time.time; } if (n >= 0 && n < 8 && Time.time > done + n * 0.07f) { yield return Shot("sl" + mag + "_" + n); n++; g0 = cam.InverseTransformPoint(gun.position); l0 = left ? cam.InverseTransformPoint(left.position) : Vector3.zero; q0 = Quaternion.Inverse(cam.rotation) * gun.rotation; } if (n >= 8 && Time.time > done + 1.6f) break; }
+                log.AppendLine("from " + mag + " shells to " + guns.Current.magazine + ": gun at most " + worst.ToString("0.0") + " m/s and " + worstTurn.ToString("0") + " degrees/s, left hand " + worstHand.ToString("0.0") + " m/s"); yield return W(0.8f);
+            }
+        }
+
+        /// A fire at their feet.
+        IEnumerator BurnTest()
+        {
+            GuardAI.Blind = true; MissionManager.Invincible = true; foreach (var x in GuardAI.All) x.paused = true; Clock(21f); var men = Free(4); Vector3 at = new Vector3(8f, 0f, -8f); Ground(ref at);
+            for (int i = 0; i < men.Length; i++) { Bring(men[i], at + Quaternion.Euler(0f, i * 90f, 0f) * Vector3.forward * (i < 3 ? 0.9f : 6f), i * 90f); men[i].paused = false; } Put(at + new Vector3(0f, 0f, -8f), at + Vector3.up); yield return W(0.5f);
+            FireSpot.Light(at, 2.2f, 14f); float t0 = Time.time; int n = 0;
+            while (Time.time - t0 < 16f) { Put(p.transform.position, men[0].BodyPosition); yield return Shot("bn" + n.ToString("00")); if (n % 2 == 0) log.AppendLine((Time.time - t0).ToString("0.0") + " s  " + string.Join("   ", men.Select(m => m.State + " flames " + m.Flames.ToString("0.00") + " life " + m.Life.ToString("0") + " black " + m.body.Charred.ToString("0.00") + " fire " + Vector3.Distance(m.BodyPosition, at).ToString("0.0") + " m"))); n++; yield return W(0.45f); }
+            var dead = men.FirstOrDefault(m => m.IsOut); if (dead) { Vector3 q = dead.BodyPosition + new Vector3(0f, 0f, -2.2f); Ground(ref q); Put(q, dead.BodyPosition); yield return W(0.6f); yield return Shot("bn_dead"); yield return W(5f); yield return Shot("bn_dead2"); }
+        }
+
+        /// You fire one of the hacked guns by hand: they go for that one, and somebody runs for the alarm.
+        IEnumerator HuntTest()
+        {
+            GuardAI.Blind = true; MissionManager.Invincible = true; SentryGun.TakeOver(); SentryGun.SetAutomatic(false); foreach (var x in GuardAI.All) x.paused = true;
+            var mine = SentryGun.All.Where(s => !s.Broken).OrderBy(s => SentryGun.All.Where(o => o != s).Min(o => Vector3.Distance(o.transform.position, s.transform.position))).First(); var other = SentryGun.All.Where(s => s != mine).OrderBy(s => Vector3.Distance(s.transform.position, mine.transform.position)).First();
+            log.AppendLine("my gun " + Hud.PlaceNear(mine.transform.position) + ", the next gun is " + Vector3.Distance(mine.transform.position, other.transform.position).ToString("0") + " m away"); var men = Free(6); Vector3 f = mine.transform.forward; foreach (var x in GuardAI.All.ToList()) if (!men.Contains(x) && Vector3.Distance(x.transform.position, mine.transform.position) < 12f) x.gameObject.SetActive(false);
+            for (int i = 0; i < men.Length; i++) { Vector3 q = mine.transform.position + f * (14f + i % 3 * 3f) + mine.transform.right * ((i - 2.5f) * 3f); Ground(ref q); Bring(men[i], q, mine.transform.eulerAngles.y + 180f); men[i].paused = false; }
+            Vector3 stand = mine.transform.position - f * 7f + mine.transform.right * 6f; Ground(ref stand); Put(stand, mine.transform.position + f * 12f + Vector3.up); yield return W(1f); GuardAI.Lobbed = 0; mine.byHand = true; mine.Steer(0f, -14f); float t0 = Time.time; int n = 0; bool ran = false;
+            while (Time.time - t0 < 45f && !mine.Broken) { if (Time.time - t0 < 25f && (int)(Time.time - t0) % 2 == 0) mine.Trigger(); ran |= men.Any(m => m.State == GuardState.Runner); if (Time.time - t0 > n * 1.1f) { Put(stand, mine.transform.position + f * 9f + Vector3.up); yield return Shot("hu" + n.ToString("00")); if (n % 2 == 0) log.AppendLine((Time.time - t0).ToString("0") + " s  mine " + mine.Health.ToString("0.00") + "  other " + other.Health.ToString("0.00") + "  thrown " + GuardAI.Lobbed + "  " + string.Join(", ", men.Select(m => m.State + (m.FightsGun ? "*" : "")))); n++; } yield return null; }
+            log.AppendLine("my gun broken " + mine.Broken + " after " + (Time.time - t0).ToString("0") + " s, others hurt " + SentryGun.All.Count(s => s != mine && s.Health < 1f) + ", grenades " + GuardAI.Lobbed + ", somebody ran for the alarm " + ran); mine.byHand = false; yield return W(1.5f); yield return Shot("hu_end");
+        }
+
+        /// Everything lies on something, and falls when that is gone.
+        IEnumerator Falling()
+        {
+            foreach (var x in GuardAI.All) x.paused = true; GuardAI.Blind = true; var all = FindObjectsByType<SupplyPickup>().Where(s => s.kind != SupplyPickup.Kind.SupplyBox).ToArray(); yield return W(1f); int air = 0;
+            foreach (var s in all) { float d = Surface.Ray(s.transform.position + Vector3.up * 0.12f, Vector3.down, 9f, out var h, out _, out _) ? s.transform.position.y - h.y : 9f; if (d > 0.05f) { air++; log.AppendLine("in the air by " + d.ToString("0.00") + ": " + s.prompt + " " + s.transform.position); } } log.AppendLine(all.Length + " things to take, in the air " + air);
+            foreach (var s in all.Where(x => x.kind == SupplyPickup.Kind.Injection).Take(6)) { Look(s, 1.7f); yield return W(0.5f); yield return Shot("fb" + air++); }
+            var hq = all.OrderBy(s => (s.transform.position - new Vector3(26.4f, 1.9f, 32.3f)).sqrMagnitude).First(); Look(hq, 1.6f); yield return W(0.6f); yield return Shot("fa0"); float y = hq.transform.position.y; Physics.Raycast(hq.transform.position + Vector3.up * 0.1f, Vector3.down, out var on, 1f, Layers.World); log.AppendLine("the injection at HQ lies on " + (on.collider ? on.collider.transform.root.name + "/" + on.collider.name : "nothing")); var br = on.collider ? on.collider.GetComponentInParent<Breakable>() : null; if (br) br.Hurt(9999f, br.transform.position + Vector3.up, 6f); else if (on.collider) on.collider.enabled = false; for (int i = 0; i < 5; i++) { yield return W(0.3f); yield return Shot("fa" + (i + 1)); } log.AppendLine("table gone: from " + y.ToString("0.00") + " to " + hq.transform.position.y.ToString("0.00"));
+        }
+        void Look(SupplyPickup s, float away) { foreach (var d in new[] { Vector3.right, Vector3.back, Vector3.forward, Vector3.left }) { Vector3 q = s.transform.position + d * away; q.y = s.transform.position.y; if (Physics.Linecast(s.transform.position + Vector3.up * 0.15f, q + Vector3.up * 0.15f, Layers.World)) continue; Ground(ref q); if (Physics.CheckCapsule(q + Vector3.up * 0.5f, q + Vector3.up * 1.5f, 0.3f, Layers.Solid)) continue; Put(q, s.transform.position); return; } Vector3 z = s.transform.position + Vector3.right * away; Ground(ref z); Put(z, s.transform.position); }
+
+        /// The hand that picks something up.
+        IEnumerator TakeTest()
+        {
+            foreach (var x in GuardAI.All) x.paused = true; GuardAI.Blind = true; Clock(12f); guns.weapons[2].owned = true; guns.Equip(2); yield return W(1.5f); int k = 0;
+            foreach (var kind in new[] { SupplyPickup.Kind.Injection, SupplyPickup.Kind.Ammo, SupplyPickup.Kind.Weapon })
+            {
+                foreach (var s in FindObjectsByType<SupplyPickup>().Where(x => x.kind == kind).Take(8)) { Look(s, 0.95f); yield return W(0.35f); if (!hands.Prompt.Contains("Take")) continue; log.AppendLine(kind + " '" + hands.Prompt + "'"); float t0 = Time.time, got = -1f; yield return Press(Key.E); int n = 0; while (Time.time - t0 < 0.9f) { if (got < 0f && !s.gameObject.activeSelf) got = Time.time - t0; if (n < 14 && Time.time - t0 > 0.03f + n * 0.045f) { yield return Shot("tk" + k + "_" + n.ToString("00")); n++; } else yield return null; } log.AppendLine("taken after " + got.ToString("0.00") + " s, gun back " + guns.HandsFree); break; }
+                k++;
+            }
+            var pc = FindObjectsByType<CctvComputer>().First(c => c.desk && c.job == HackJob.Sentry); Put(pc.desk.TransformPoint(new Vector3(0.05f, 0f, -1.1f)), pc.desk.TransformPoint(new Vector3(0.05f, 1.1f, 0.1f))); yield return W(0.5f); log.AppendLine("computer prompt '" + hands.Prompt + "'"); yield return Press(Key.E); for (int i = 0; i < 6; i++) { yield return Shot("tk_pc" + i); yield return W(0.05f); } log.AppendLine("at the computer " + (CctvComputer.Current == pc)); pc.Leave(); yield return OffPc();
+        }
+
         IEnumerator Series(string name, int n, float gap) { for (int i = 0; i < n; i++) { yield return Shot(name + i.ToString("00")); yield return W(gap); } }
 
         /// The gun goes away, she does it, the gun comes back.
@@ -289,6 +365,60 @@ namespace ProjectStealth
             foreach (var pc in FindObjectsByType<CctvComputer>()) { if (found) break; Vector3 o = pc.desk.TransformPoint(new Vector3(0f, 1.2f, -2f)); if (o.y < 0f || o.y > 3f) continue; for (int k = 0; k < 4 && !found; k++) { Vector3 a = Quaternion.Euler(0f, k * 90f, 0f) * pc.desk.forward, b = Quaternion.Euler(0f, 90f, 0f) * a; if (Physics.Raycast(o, a, out var h1, 9f, Layers.World) && Physics.Raycast(h1.point - a * 0.45f, b, out var h2, 9f, Layers.World)) { Vector3 q = h2.point - b * 0.42f; q.y -= 1.2f; if (!Physics.CheckCapsule(q + Vector3.up * 0.4f, q + Vector3.up * 1.5f, 0.3f, Layers.Solid) && UnityEngine.AI.NavMesh.SamplePosition(q, out var nh, 1f, UnityEngine.AI.NavMesh.AllAreas) && nh.position.y < 1f) { at = q; found = true; } } } }
             log.AppendLine("corner " + found + " " + at); var men = new[] { Man(), Man(GuardType.Shotgunner) }; Vector3 mid = at; UnityEngine.AI.NavMesh.SamplePosition(at + (new Vector3(68f, 0f, 40f) - at).normalized * 6f, out var place, 8f, UnityEngine.AI.NavMesh.AllAreas); Wake(men[0], place.position, 0f); Wake(men[1], place.position + Vector3.right * 1.5f, 0f);
             Put(at, at + Vector3.forward * 3f + Vector3.up * 1.6f); yield return W(0.5f); MissionManager.Invincible = false; p.TakeDamage(500f, place.position); var m = MissionManager.Instance; float t0 = Time.time; int n = 0; while (!m.Black && Time.time - t0 < 45f) { if (Time.time - t0 > n * 2f && n < 14) { yield return Shot("co" + n.ToString("00")); n++; } else yield return null; } log.AppendLine("finished " + m.Black + " after " + (Time.time - t0).ToString("0.0") + " s, avenger " + (GuardAI.Avenger ? GuardAI.Avenger.name : "none"));
+        }
+
+        /// No computer works by holding E: the alarm and the guard tracker have programs of their own.
+        IEnumerator PcsTest()
+        {
+            foreach (var x in GuardAI.All) x.paused = true; GuardAI.Blind = true;
+            foreach (var job in new[] { HackJob.Tracker, HackJob.Alarm })
+            {
+                var pc = FindObjectsByType<CctvComputer>().First(c => c.desk && c.job == job); Put(pc.desk.TransformPoint(new Vector3(0.1f, 0f, -1.15f)), pc.desk.TransformPoint(new Vector3(0.05f, 1.1f, 0.1f))); yield return W(0.8f); yield return Shot("pcs_" + job + "_seat");
+                yield return Hack(job, "pcs_" + job); yield return Shot("pcs_" + job + "_done"); yield return W(2.6f); yield return OffPc(); yield return W(0.8f); yield return Shot("pcs_" + job + "_after");
+                log.AppendLine(job + ": works " + !pc.Available + ", alarm dead " + AlarmSystem.Instance.Offline + ", towers ready " + AlarmButton.Buttons.Count(b => !b.Broken) + ", guards marked " + GuardAI.All.Count(g => g.Tagged) + ", prompt '" + hands.Prompt + "'");
+            }
+            log.AppendLine("things that need a held E: " + string.Join(", ", FindObjectsByType<Interactable>().Where(i => i.holdTime > 0f).Select(i => i.prompt).Distinct()));
+            GuardAI.Blind = false;
+        }
+
+        /// Can everything that lies around be taken from somewhere?
+        IEnumerator ShelvesTest()
+        {
+            foreach (var x in GuardAI.All) x.paused = true; GuardAI.Blind = true; int good = 0;
+            foreach (var s in FindObjectsByType<SupplyPickup>())
+            {
+                bool ok = false; string saw = "";
+                foreach (float d in new[] { 1.1f, 0.8f, 1.5f }) for (int k = 0; k < 12 && !ok; k++)
+                {
+                    Vector3 spot = s.transform.position + Quaternion.Euler(0f, k * 30f, 0f) * Vector3.forward * d; spot.y = s.transform.position.y < -1f ? -6.95f : 0.06f;
+                    if (Physics.CheckCapsule(spot + Vector3.up * 0.45f, spot + Vector3.up * 1.4f, 0.28f, Layers.Solid, QueryTriggerInteraction.Ignore)) continue;
+                    Put(spot, s.transform.position); yield return null; yield return W(0.05f); if (hands.Prompt.Contains(s.prompt)) ok = true; else if (d == 1.1f && k % 4 == 0) { Vector3 e = p.cam.transform.position, a = s.transform.position + Vector3.up * 0.06f; Physics.Linecast(e, a, out var h1, Layers.Solid, QueryTriggerInteraction.Ignore); bool r2 = Surface.Ray(e, a - e, (a - e).magnitude - 0.06f, out var q2, out _, out var c2); saw += k * 30 + ": eye " + e + " dot " + Vector3.Dot(p.cam.transform.forward, (a - e).normalized).ToString("0.00") + " box " + (h1.collider ? h1.collider.name + " " + h1.point : "-") + " shape " + (r2 ? c2.name + " " + q2 : "-") + "; "; } else if (hands.Prompt.Length > 0) saw += (k * 30) + "/" + d + " '" + hands.Prompt + "' ";
+                }
+                if (ok) good++; else log.AppendLine("cannot be taken: " + s.name + " " + s.transform.position + " " + saw);
+            }
+            log.AppendLine("can be taken: " + good); GuardAI.Blind = false;
+        }
+
+        /// Hit while the changed program starts again: afterwards it goes on from there.
+        IEnumerator HitAtTheEnd()
+        {
+            foreach (var x in GuardAI.All) x.paused = true; GuardAI.Blind = true;
+            yield return Hack(HackJob.Alarm, null); yield return W(0.5f); var pc = FindObjectsByType<CctvComputer>().First(c => c.desk && c.job == HackJob.Alarm);
+            p.TakeDamage(10f, p.transform.position + Vector3.right * 5f); yield return W(2f); log.AppendLine("hit: open " + HackScreen.Open + ", prompt '" + hands.Prompt + "'");
+            yield return Press(Key.E); float t = Time.time; while (pc.Available && Time.time - t < 14f || CctvComputer.Current && Time.time - t < 14f) yield return null; yield return W(0.5f);
+            log.AppendLine("again: alarm dead " + AlarmSystem.Instance.Offline + " after " + (Time.time - t).ToString("0.0") + " s, at the computer " + (bool)CctvComputer.Current); GuardAI.Blind = false;
+        }
+
+        IEnumerator CalmHands()
+        {
+            foreach (var x in GuardAI.All) x.paused = true; GuardAI.Blind = true; int k = 0;
+            foreach (Interactable i in new Interactable[] { AlarmButton.Buttons.First(b => !b.Broken), FindObjectsByType<BunkerTask>().First(b => b.objective == ObjectiveId.Soup) })
+            {
+                Vector3 at = i.transform.position - i.transform.forward * 1.0f; if (at.y > 0f) Ground(ref at); else at.y = -6.95f; Put(at, i.transform.position); yield return W(0.8f); log.AppendLine("prompt '" + hands.Prompt + "'");
+                InputSystem.QueueStateEvent(Keyboard.current, new UnityEngine.InputSystem.LowLevel.KeyboardState(Key.E)); for (int n = 0; n < 6; n++) { yield return W(0.22f); yield return Shot("calm_" + k + n); }
+                yield return W(0.6f); InputSystem.QueueStateEvent(Keyboard.current, new UnityEngine.InputSystem.LowLevel.KeyboardState()); yield return W(0.6f); yield return Shot("calm_" + k + "x"); log.AppendLine("done " + !i.Available); k++;
+            }
+            GuardAI.Blind = false;
         }
 
         IEnumerator Bino2()

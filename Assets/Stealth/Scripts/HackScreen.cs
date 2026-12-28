@@ -256,16 +256,17 @@ namespace ProjectStealth
         /// Many pictures while it fires, few while nothing happens, none when you cannot see the monitor.
         public void Broadcast(CctvComputer who)
         {
-            if (!canvas || !eye || SentryGun.All.Count == 0 || Time.time < nextPicture) return;
+            if (!canvas || !eye || (who.sentry ? SentryGun.All.Count : SecurityCamera.All.Count) == 0 || Time.time < nextPicture) return;
             var p = PlayerController.Instance;
             Vector3 at = who.screen.bounds.center, to = at - p.cam.transform.position;
             if (to.sqrMagnitude > 26f * 26f || Vector3.Dot(to, who.desk.forward) < 0f || Vector3.Dot(to.normalized, p.cam.transform.forward) < 0.3f) { nextPicture = Time.time + 0.15f; return; }
             if (Physics.Linecast(p.cam.transform.position, at - who.desk.forward * 0.12f, out var wall, Layers.World, QueryTriggerInteraction.Ignore) && !wall.transform.IsChildOf(who.transform) && Vector3.Distance(wall.point, at) > 1.1f) { nextPicture = Time.time + 0.2f; return; }
+            if (!who.sentry) { CameraPicture(who, to.magnitude); return; }
             // the gun that was on the screen stays there, unless it is quiet and another one fires
             if (!Gun || Gun.Broken || !Gun.Firing) for (int i = 0; i < SentryGun.All.Count; i++) if (SentryGun.All[i].Firing) { gun = i; break; }
             if (!Gun) return;
             bool busy = Gun.Firing;
-            nextPicture = Time.time + (busy ? 0.075f : Gun.Awareness > 0.05f ? 0.14f : 0.6f);
+            nextPicture = Time.time + (busy ? 0.06f : to.magnitude < 9f ? 0.085f : 0.2f);
             owner = who;
             code.gameObject.SetActive(false); live.gameObject.SetActive(true); if (codes) codes.gameObject.SetActive(false);
             zoom = 52f; glitch = 0f;
@@ -279,6 +280,40 @@ namespace ProjectStealth
             camName.text = (busy ? "<color=#ff5a4a>●  FIRING</color>   " : "") + camName.text;
             camHelp.enabled = askBack.enabled = ask.enabled = false;
             OnMonitor(who, true, true);
+            camHelp.enabled = true;
+            Sent++;
+        }
+
+        /// The cameras go on turning by themselves, and the monitor shows what one of them sees, as moving pictures.
+        void CameraPicture(CctvComputer who, float far)
+        {
+            int n = SecurityCamera.All.Count;
+            shown = Mathf.Clamp(shown, 0, n - 1);
+            for (int i = 0; i < n && SecurityCamera.All[shown].Broken; i++) shown = (shown + 1) % n;
+            var c = SecurityCamera.All[shown];
+            nextPicture = Time.time + (far < 9f ? 0.066f : 0.18f);
+            owner = who;
+            code.gameObject.SetActive(false); live.gameObject.SetActive(true); if (codes) codes.gameObject.SetActive(false);
+            zoom = 58f; glitch = 0f; held = null; lockOn = 0f;
+            Vector3 at = c.lens.position + c.lens.forward * 0.02f;
+            if (look) { look.SetFloat("_Glitch", c.Broken ? 1f : 0f); look.SetFloat("_Gain", Gain); }
+            noSignal.enabled = c.Broken;
+            infrared.transform.localPosition = Vector3.zero;
+            eye.transform.SetPositionAndRotation(at, Quaternion.LookRotation(c.lens.forward, Vector3.up));
+            eye.fieldOfView = zoom;
+            var e = eye.GetUniversalAdditionalCameraData();
+            float thin = VolumetricFogFeature.Thin;
+            eye.gameObject.SetActive(true); eye.enabled = false; e.renderShadows = false; VolumetricFogFeature.Thin = 0.22f;
+            if (!c.Broken) eye.Render();
+            int seen = Boxes(at, 70f, c.Broken, out _);
+            eye.gameObject.SetActive(false); e.renderShadows = true; VolumetricFogFeature.Thin = thin;
+            Title(at, seen);
+            foreach (var q in square) if (q) q.enabled = false;
+            if (squareText) squareText.enabled = false;
+            camHelp.enabled = false;
+            OnMonitor(who, true, true);
+            foreach (var q in square) if (q) q.enabled = true;
+            if (squareText) squareText.enabled = true;
             camHelp.enabled = true;
             Sent++;
         }
@@ -463,7 +498,7 @@ namespace ProjectStealth
                 running += Time.deltaTime;
                 foreach (var (at, text) in new[] { (0.35f, Puzzle.start[0]), (0.75f, Puzzle.start[1]), (1.15f, Puzzle.start[2]) }) if (before < at && running >= at) { Say(text); Sfx.Play2D("Key1", 0.5f); }
                 if (before < 1.5f && running >= 1.5f) { Say("ACCESS GRANTED", "#66e694"); Sfx.Play2D("Access", 0.7f); }
-                if (running > 2.2f) { owner.Won(); if (owner.job == HackJob.Codes) OpenCodes(owner); else if (owner.job != HackJob.Lights && owner.job != HackJob.Radar) OpenLive(owner); }
+                if (running > 2.2f) { owner.Won(); if (owner.job == HackJob.Codes) OpenCodes(owner); else if (!owner.OneTime) OpenLive(owner); }
                 return;
             }
 
@@ -852,6 +887,11 @@ namespace ProjectStealth
             }
             Square(best);
 
+            Title(at, seen);
+        }
+
+        void Title(Vector3 at, int seen)
+        {
             camName.text = "CAM " + (shown + 1).ToString("00") + "   " + Hud.PlaceNear(at).ToUpperInvariant();
             int clock = DayCycle.Instance ? (int)(DayCycle.Instance.Hour * 3600f) : 2 * 3600;
             camInfo.text = (Time.unscaledTime % 1.2f < 0.7f ? "<color=#ff4a40>●</color> REC   " : "    REC   ") + (clock / 3600).ToString("00") + ":" + (clock / 60 % 60).ToString("00") + ":" + (clock % 60).ToString("00") + "      " + (shown + 1) + " / " + SecurityCamera.All.Count + "\n" + (seen == 0 ? "nobody in view" : seen == 1 ? "1 guard in view" : seen + " guards in view");
