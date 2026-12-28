@@ -189,7 +189,9 @@ namespace ProjectStealth
 
             focusTint = Full("Slow motion", null, Color.clear);
             goggleImage = Full("Goggles", goggleMask, Color.white);
-            goggleText = Txt("Goggle text", goggleImage.transform, bottom, new Vector2(0f, 120f), new Vector2(500f, 34f), 22, TextAnchor.MiddleCenter, new Color(0.7f, 1f, 0.75f, 0.7f));
+            goggleImage.rectTransform.localScale = new Vector3(1.42f, 1.55f, 1f); // green to the edges, only the corners are dark
+            goggleText = Txt("Goggle text", goggleImage.transform, mid, new Vector2(0f, -404f / 1.55f), new Vector2(500f, 34f), 22, TextAnchor.MiddleCenter, new Color(0.7f, 1f, 0.75f, 0.7f));
+            goggleText.rectTransform.localScale = new Vector3(1f / 1.42f, 1f / 1.55f, 1f);
             scopeImage = Full("Scope", scopeMask, Color.white);
             scopeCross = Img("Reticle", scopeImage.transform, mid, Vector2.zero, new Vector2(1000f, 1000f), new Color(0f, 0f, 0f, 0.92f), scopeReticle);
             Img("Red dot glow", scopeImage.transform, mid, Vector2.zero, new Vector2(6.5f, 6.5f), new Color(1f, 0.08f, 0.04f, 0.22f), circle);

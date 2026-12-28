@@ -28,6 +28,7 @@ Shader "Stealth/Puddle"
             float4 _Mud;
             float _Mirror;
             CBUFFER_END
+            float _EyeExtra; // night vision: share of the light that only the goggles add
             TEXTURE2D(_MirrorTex); SAMPLER(sampler_MirrorTex);
             float _MirrorOn, _FogOverOn;
             TEXTURE2D_X(_FogOver);
@@ -85,7 +86,7 @@ Shader "Stealth/Puddle"
                 float2 screen = GetNormalizedScreenSpaceUV(i.p);
                 float fresnel = 0.09 + 0.91 * pow(1 - saturate(dot(n, v)), 3.2);
 
-                float3 sky = SampleSH(reflect(-v, n)) * 0.35;
+                float3 sky = SampleSH(reflect(-v, n)) * 0.35 * (1 - _EyeExtra);
                 float3 mirror = sky;
                 if (_MirrorOn > 0.5)
                 {
@@ -93,7 +94,7 @@ Shader "Stealth/Puddle"
                     float2 uv = float2(screen.x, 1 - screen.y) + n2 * float2(0.10, 0.16) / (1 + dist * 0.12);
                     mirror = SAMPLE_TEXTURE2D_LOD(_MirrorTex, sampler_MirrorTex, uv, 0).rgb;
                 }
-                mirror = mirror * _Mirror + SampleSH(float3(0, 1, 0)) * 0.30; // low clouds glow a little
+                mirror = mirror * _Mirror + SampleSH(float3(0, 1, 0)) * 0.30 * (1 - _EyeExtra); // low clouds glow a little
 
                 // highlights from the moon and lamps on the water and the wet rim
                 float3 albedo = lerp(_Mud.rgb * 1.5, _Mud.rgb, water);

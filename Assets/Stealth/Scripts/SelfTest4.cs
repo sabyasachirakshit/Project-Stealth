@@ -36,6 +36,7 @@ namespace ProjectStealth
                 case "gunhunt": return HuntTest();
                 case "bombme": return BombMe();
                 case "laserx": return LaserX();
+                case "nv": return NightEyes();
                 case "falling": return Falling();
                 case "take": return TakeTest();
                 case "kabir": return KabirScene();
@@ -226,6 +227,18 @@ namespace ProjectStealth
         }
 
         /// You fire one of the hacked guns by hand: they go for that one, and somebody runs for the alarm.
+        /// Night vision: no glowing circle in the middle, but you still see everything.
+        IEnumerator NightEyes()
+        {
+            Calm(); foreach (var x in GuardAI.All) x.paused = true; int k = 0; yield return Press(Key.V); yield return W(1.5f);
+            foreach (var (a, b) in new[] { (new Vector3(-30f, 0f, -2f), new Vector3(10f, 1.5f, 4f)), (new Vector3(20f, 0f, -120f), new Vector3(24f, 1.2f, -90f)), (new Vector3(8f, 0f, -254f), new Vector3(30f, 1.5f, -250f)), (new Vector3(64f, 0f, 18f), new Vector3(69f, 1.2f, 16f)), (new Vector3(10f, 0f, 60f), new Vector3(60f, 1f, 90f)), (new Vector3(-20f, 0f, 90f), new Vector3(-16f, 1.2f, 94f)), (new Vector3(32f, -7f, 5f), new Vector3(27f, -6f, 6f)) })
+            {
+                Put(a + Vector3.up * 0.06f, b); yield return W(1.8f);
+                hands.vision.Lift(); yield return W(1f); yield return Shot("nv" + k + "_new"); k++;
+            }
+            log.AppendLine("shown " + hands.vision.Shown + ", lamp on " + hands.vision.infrared.enabled + ", light of the world as before " + RenderSettings.ambientSkyColor); yield return Measure("night vision", null, null); yield return Press(Key.V);
+        }
+
         IEnumerator LaserX()
         {
             foreach (var x in GuardAI.All) x.paused = true; bool was = GameSettings.Laser; GameSettings.Laser = true; Put(new Vector3(20f, 0f, 0f), new Vector3(60f, 1.4f, 0f)); yield return W(0.8f); yield return Shot("lx0");

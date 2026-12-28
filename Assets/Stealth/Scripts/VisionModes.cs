@@ -49,6 +49,41 @@ namespace ProjectStealth
             flicker = 0f;
         }
 
+        // Night vision has no lamp of its own: that looked like a torch. It takes the little light that is everywhere and makes
+        // it stronger, the same amount near and far, so nothing glows in the middle.
+        /// The old lamp, only to compare in the self-test.
+        public static bool Lamp;
+        public static float Gain = 0.75f;
+        bool lifted;
+        float nextLook, bright, glare;
+        static readonly int Extra = Shader.PropertyToID("_EyeExtra");
+        Color sky, side, ground;
+        Camera eye;
+
+        void OnEnable() { RenderPipelineManager.beginCameraRendering += Begin; RenderPipelineManager.endCameraRendering += End; }
+        void OnDisable() { Back(); RenderPipelineManager.beginCameraRendering -= Begin; RenderPipelineManager.endCameraRendering -= End; }
+
+        void Begin(ScriptableRenderContext c, Camera which)
+        {
+            Back();
+            if (Shown != Vision.Night || Lamp) return;
+            if (!eye) { var p = GetComponent<PlayerController>(); eye = p ? p.cam : null; }
+            if (which != eye) return;
+            float k = Gain * Mathf.Lerp(1f, 2.4f, glare) * (DayCycle.Instance ? Mathf.Lerp(0.15f, 1f, DayCycle.Instance.Night) : 1f);
+            sky = RenderSettings.ambientSkyColor; side = RenderSettings.ambientEquatorColor; ground = RenderSettings.ambientGroundColor;
+            RenderSettings.ambientSkyColor = sky + new Color(k, k, k); RenderSettings.ambientEquatorColor = side + new Color(k, k, k) * 0.72f; RenderSettings.ambientGroundColor = ground + new Color(k, k, k) * 0.45f;
+            Shader.SetGlobalFloat(Extra, k / (k + sky.g)); // puddles mirror the sky, and the sky did not get brighter
+            lifted = true;
+        }
+        void End(ScriptableRenderContext c, Camera which) { if (which == eye) Back(); }
+        void Back()
+        {
+            if (!lifted) return;
+            lifted = false;
+            Shader.SetGlobalFloat(Extra, 0f);
+            RenderSettings.ambientSkyColor = sky; RenderSettings.ambientEquatorColor = side; RenderSettings.ambientGroundColor = ground;
+        }
+
         void OnDestroy() { if (profile) Destroy(profile); }
 
         public void Toggle(Vision v)
@@ -65,7 +100,14 @@ namespace ProjectStealth
             Vision want = binoculars ? LensThermal ? Vision.Thermal : Vision.Binoculars : Goggles;
             if (want != Shown || want == Vision.Binoculars && dark != Dark) Apply(want);
             flicker = Mathf.MoveTowards(flicker, 0f, Time.deltaTime * 2.2f);
-            if (Shown == Vision.Night) grade.postExposure.Override(1.75f + flicker * 2.6f);
+            if (Shown == Vision.Night)
+            {
+                // the goggles turn themselves down where a lamp burns
+                if (Time.time > nextLook) { nextLook = Time.time + 0.2f; Vector3 at = transform.position + Vector3.up * 1.5f; bright = Mathf.Max(StealthLight.LevelAt(at), StealthLight.LevelAt(at + transform.forward * 3f) * 0.8f); }
+                glare = Mathf.Lerp(glare, Mathf.InverseLerp(0.12f, 0.75f, bright), 1f - Mathf.Exp(-4f * Time.deltaTime));
+                grade.postExposure.Override((Lamp ? 1.75f : Mathf.Lerp(1.55f, 0.15f, glare)) + flicker * 2.6f);
+                bloom.intensity.Override(Mathf.Lerp(1.2f, 0.25f, glare));
+            }
             else if (Shown == Vision.Thermal) grade.postExposure.Override(1.6f + flicker);
         }
 
@@ -75,7 +117,7 @@ namespace ProjectStealth
             dark = Dark;
             flicker = 1f;
             volume.enabled = v != Vision.Normal && !(v == Vision.Binoculars && !dark);
-            infrared.enabled = v == Vision.Night;
+            infrared.enabled = Lamp && v == Vision.Night;
             VolumetricFogFeature.Thin = v == Vision.Night ? 0.10f : v == Vision.Thermal ? 0.06f : v == Vision.Binoculars ? 0.35f : 1f; // goggles see through mist
             foreach (var g in GuardAI.All) if (g.body.heat) g.body.heat.enabled = v == Vision.Thermal;
 
